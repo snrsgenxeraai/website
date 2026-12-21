@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+:root {
+  /* Core Surfaces — Obsidian-Navy Ladder (DESIGN.md) */
+  --bg-canvas: #050810;
+  --bg-canvas-deep: #03050b;
+  --bg-surface-1: #0a101d;
+  --bg-surface-2: #10192b;
+  --bg-surface-3: #162238;
+  --bg-glass: rgba(10, 16, 29, 0.62);
+  --bg-glass-strong: rgba(10, 16, 29, 0.82);
+
+  /* Borders / Hairlines */
+  --border-subtle: rgba(148, 179, 255, 0.1);
+  --border-default: rgba(148, 179, 255, 0.18);
+  --border-strong: rgba(56, 189, 248, 0.38);
+  --border-focus: #22d3ee;
+
+  /* Ink (WCAG 2.2 AA+ on #050810) */
+  --text-primary: #f2f6fc;
+  --text-secondary: #b8c5d9;
+  --text-muted: #8b9bb5;
+  --text-inverse: #040a12;
+
+  /* Accent Triad */
+  --accent-blue: #2563eb;
+  --accent-blue-hover: #1d4ed8;
+  --accent-blue-glow: rgba(37, 99, 235, 0.32);
+
+  --accent-cyan: #22d3ee;
+  --accent-cyan-soft: #67e8f9;
+  --accent-cyan-bg: rgba(34, 211, 238, 0.12);
+
+  --accent-violet: #7c3aed;
+  --accent-violet-soft: #a78bfa;
+  --accent-violet-bg: rgba(124, 58, 237, 0.14);
+
+  /* Semantic Status */
+  --status-success: #34d399;
+  --status-success-bg: rgba(52, 211, 153, 0.12);
+  --status-warning: #fbbf24;
+  --status-warning-bg: rgba(251, 191, 36, 0.12);
+  --status-error: #fb7185;
+  --status-error-bg: rgba(251, 113, 133, 0.12);
+  --status-info: #38bdf8;
+  --status-info-bg: rgba(56, 189, 248, 0.12);
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-canvas-deep: var(--bg-canvas-deep);
+  --color-surface-1: var(--bg-surface-1);
+  --color-surface-2: var(--bg-surface-2);
+  --color-surface-3: var(--bg-surface-3);
+
+  --color-ink-primary: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-inverse: var(--text-inverse);
+
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-blue-hover: var(--accent-blue-hover);
+  --color-accent-cyan: var(--accent-cyan);
+  --color-accent-cyan-soft: var(--accent-cyan-soft);
+  --color-accent-violet: var(--accent-violet);
+  --color-accent-violet-soft: var(--accent-violet-soft);
+
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Purposeful glass surface (navbar, floating overlays, modals only) */
+.glass-panel {
+  background-color: var(--bg-surface-1);
+  border: 1px solid var(--border-subtle);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .glass-panel {
+    background-color: var(--bg-glass);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+  }
+}
+
+/* Subtle hero radial backdrop */
+.hero-mesh {
+  background-image:
+    radial-gradient(60% 50% at 50% 0%, rgba(37, 99, 235, 0.16) 0%, transparent 70%),
+    radial-gradient(40% 40% at 80% 25%, rgba(34, 211, 238, 0.1) 0%, transparent 65%),
+    radial-gradient(35% 35% at 15% 40%, rgba(124, 58, 237, 0.08) 0%, transparent 65%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

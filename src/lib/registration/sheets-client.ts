@@ -52,6 +52,10 @@ async function callAppsScript<T>(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
+  const action = String(body.action || "unknown");
+  const endsWithExec = url.endsWith("/exec");
+  const isScriptHost = /^https:\/\/script\.google\.com\/macros\/s\//.test(url);
+
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -62,7 +66,16 @@ async function callAppsScript<T>(
       signal: controller.signal,
     });
 
+    const contentType = response.headers.get("content-type") || "";
+
     if (!response.ok) {
+      console.error("[sheets-client] non-ok HTTP", {
+        action,
+        status: response.status,
+        contentType,
+        endsWithExec,
+        isScriptHost,
+      });
       return {
         ok: false,
         code: "SHEETS_UNAVAILABLE",
@@ -70,9 +83,30 @@ async function callAppsScript<T>(
       };
     }
 
+    if (!contentType.includes("json")) {
+      console.error("[sheets-client] non-json response", {
+        action,
+        status: response.status,
+        contentType,
+        endsWithExec,
+        isScriptHost,
+      });
+      return {
+        ok: false,
+        code: "SHEETS_UNAVAILABLE",
+        error: "Google Sheets service returned an unexpected response format.",
+      };
+    }
+
     const json = (await response.json()) as Record<string, unknown>;
     if (!json.ok) {
       const code = String(json.code || "SHEETS_UNAVAILABLE") as SheetsErrorCode;
+      console.error("[sheets-client] app error", {
+        action,
+        code,
+        endsWithExec,
+        isScriptHost,
+      });
       return {
         ok: false,
         code,
@@ -87,7 +121,13 @@ async function callAppsScript<T>(
     }
 
     return { ok: true, data: json as unknown as T };
-  } catch {
+  } catch (err) {
+    console.error("[sheets-client] fetch/parse exception", {
+      action,
+      errName: err instanceof Error ? err.name : typeof err,
+      endsWithExec,
+      isScriptHost,
+    });
     return {
       ok: false,
       code: "SHEETS_UNAVAILABLE",

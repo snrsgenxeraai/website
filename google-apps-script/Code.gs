@@ -329,10 +329,48 @@ function handleVerify(body) {
   return jsonResponse({ ok: true, found: false });
 }
 
-function handleVerifyRollOnly(body) {
-  const sheet = getRegistrationsSheet();
-  const rollNorm = normalizeRoll(body.rollNumber);
+function columnLetterToIndex(col) {
+  const s = String(col || "A")
+    .trim()
+    .toUpperCase();
+  if (/^\d+$/.test(s)) {
+    const n = parseInt(s, 10);
+    return n >= 1 ? n : 1;
+  }
+  let index = 0;
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code >= 65 && code <= 90) {
+      index = index * 26 + (code - 64);
+    }
+  }
+  return index >= 1 ? index : 1;
+}
 
+function handleVerifyRollOnly(body) {
+  const props = PropertiesService.getScriptProperties();
+  const sheetName =
+    String(body.worksheetName || "").trim() ||
+    props.getProperty("VERIFY_SHEET_NAME") ||
+    props.getProperty("SHEET_NAME") ||
+    "Sheet1";
+  const rollColSpec =
+    String(body.rollColumn || "").trim() ||
+    props.getProperty("ROLL_COLUMN") ||
+    "A";
+  const colIndex = columnLetterToIndex(rollColSpec);
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    return jsonResponse({
+      ok: false,
+      code: "SHEET_NOT_FOUND",
+      error: "Configured worksheet tab was not found.",
+    });
+  }
+
+  const rollNorm = normalizeRoll(body.rollNumber);
   if (!rollNorm) {
     return jsonResponse({
       ok: false,
@@ -346,7 +384,8 @@ function handleVerifyRollOnly(body) {
     return jsonResponse({ ok: true, verified: false });
   }
 
-  const rollColumn = sheet.getRange(2, 3, lastRow - 1, 1).getValues();
+  // Read strictly from row 2 onward (e.g. Sheet1!A2:A), never mutating the sheet.
+  const rollColumn = sheet.getRange(2, colIndex, lastRow - 1, 1).getValues();
   for (let i = 0; i < rollColumn.length; i++) {
     if (normalizeRoll(rollColumn[i][0]) === rollNorm) {
       // Strictly boolean outcome — zero PII returned.

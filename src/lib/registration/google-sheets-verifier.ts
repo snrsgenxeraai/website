@@ -142,20 +142,6 @@ function normalizeHeader(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-function isLikelyHeaderCell(value: string, expectedHeader: string): boolean {
-  const norm = normalizeHeader(value);
-  if (!norm) return false;
-  if (norm === normalizeHeader(expectedHeader)) return true;
-  return (
-    norm === "roll number" ||
-    norm === "college roll number" ||
-    norm === "roll no" ||
-    norm === "roll no." ||
-    norm === "rollnumber" ||
-    norm === "student roll number"
-  );
-}
-
 function base64UrlEncode(input: string | Buffer): string {
   return Buffer.from(input)
     .toString("base64")
@@ -376,9 +362,11 @@ async function loadNormalizedRollNumbers(
     columnLetter = indexToColumnLetter(matchIndex);
   }
 
+  // Fetch starting strictly from row 2 (e.g. 'Sheet1'!A2:A) so the header row
+  // is never treated as a student roll number.
   const colRes = await fetchSheetValues(
     cfg.spreadsheetId,
-    `${sheetPrefix}!${columnLetter}:${columnLetter}`,
+    `${sheetPrefix}!${columnLetter}2:${columnLetter}`,
     auth.token
   );
   if (!colRes.ok) {
@@ -391,10 +379,6 @@ async function loadNormalizedRollNumbers(
   for (let i = 0; i < rows.length; i++) {
     const rawCell = String(rows[i]?.[0] ?? "").trim();
     if (!rawCell) continue;
-    // Skip header row (index 0) when it represents the column title.
-    if (i === 0 && isLikelyHeaderCell(rawCell, cfg.rollColumn)) {
-      continue;
-    }
     const normalized = normalizeRollNumber(rawCell);
     if (normalized) {
       rollSet.add(normalized);

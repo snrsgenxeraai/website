@@ -9,7 +9,6 @@ export function Footer() {
     <footer className="border-t border-[var(--border-subtle)] bg-canvas-deep">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          {/* Brand Column */}
           <div className="space-y-4 md:col-span-5">
             <Link
               href="/"
@@ -32,18 +31,12 @@ export function Footer() {
             </a>
           </div>
 
-          {/* Navigation Links */}
           <div className="md:col-span-3">
             <h3 className="text-sm font-semibold text-ink-primary">Explore</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-ink-secondary">
               <li>
-                <Link href="/#pathways" className="transition-colors hover:text-accent-cyan">
-                  Learning Pathways
-                </Link>
-              </li>
-              <li>
                 <Link href="/#internships" className="transition-colors hover:text-accent-cyan">
-                  12 Internship Tracks
+                  Internships
                 </Link>
               </li>
               <li>
@@ -52,8 +45,13 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#workshops" className="transition-colors hover:text-accent-cyan">
-                  Free Workshops
+                <Link href="/#final-year-projects" className="transition-colors hover:text-accent-cyan">
+                  Final Year Projects
+                </Link>
+              </li>
+              <li>
+                <Link href="/#platform" className="transition-colors hover:text-accent-cyan">
+                  Platform Capabilities
                 </Link>
               </li>
               <li>
@@ -74,7 +72,6 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Official Contacts & Address */}
           <div className="space-y-4 md:col-span-4">
             <h3 className="text-sm font-semibold text-ink-primary">
               Official Contact Details

@@ -1,34 +1,29 @@
 import {
   ArrowRight,
-  ArrowUpRight,
   Award,
   BookOpen,
-  Check,
   Code2,
   Cpu,
+  GraduationCap,
   Layers,
-  Terminal,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { HeroCanvasLoader } from "@/components/three/HeroCanvasLoader";
 import { HomeMotionScope } from "@/components/motion/HomeMotionScope";
 import { InternshipsExplorer } from "@/components/sections/InternshipsExplorer";
+import { CoursesSection } from "@/components/sections/CoursesSection";
+import { FinalYearProjectsSection } from "@/components/sections/FinalYearProjectsSection";
 import { ContactSection } from "@/components/sections/ContactSection";
-import { APPROVED_PRICING, BRAND } from "@/lib/constants/brand";
-import {
-  COURSE_PROGRAMS,
-  PLATFORM_PILLARS,
-  WORKSHOP_PROGRAMS,
-} from "@/lib/constants/programs";
+import { APPROVED_PRICING } from "@/lib/constants/brand";
+import { PLATFORM_PILLARS } from "@/lib/constants/programs";
 
 export default function HomePage() {
   return (
     <div id="top" className="min-h-screen bg-canvas text-ink-primary">
-      {/* Skip link for keyboard navigation */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-accent-cyan focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink-inverse"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-accent-blue focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to main content
       </a>
@@ -37,14 +32,13 @@ export default function HomePage() {
 
       <HomeMotionScope>
         <main id="main-content">
-          {/* 1. HERO SECTION (Procedural 3D AI Neural Constellation) */}
+          {/* 1. HERO SECTION */}
           <section className="hero-mesh relative flex min-h-[92vh] items-center overflow-hidden bg-canvas-deep pb-16 pt-28 sm:pt-32">
             <HeroCanvasLoader />
 
-            {/* Readability vignette behind left-aligned hero typography */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(90deg,rgba(3,5,11,0.92)_0%,rgba(3,5,11,0.72)_45%,rgba(3,5,11,0.18)_100%)]"
+              className="hero-vignette pointer-events-none absolute inset-0 z-[1]"
             />
 
             <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -60,9 +54,9 @@ export default function HomePage() {
                   data-hero-animate
                   className="mt-6 max-w-xl text-base leading-relaxed text-ink-secondary sm:text-lg"
                 >
-                  Hands-on AI, software engineering, cloud, and hardware
-                  education built around structured labs, real projects, and
-                  verifiable completion credentials.
+                  Hands-on AI, software engineering, cloud, cybersecurity, and
+                  semiconductor education built around structured labs, real
+                  projects, and verifiable completion credentials.
                 </p>
 
                 <div
@@ -78,13 +72,13 @@ export default function HomePage() {
                   </a>
                   <a
                     href="#courses"
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border-default)] bg-white/[0.03] px-6 text-base font-medium text-ink-primary backdrop-blur-sm transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--accent-cyan-bg)]"
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-glass)] px-6 text-base font-medium text-ink-primary backdrop-blur-sm transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--accent-cyan-bg)]"
                   >
                     View Career Courses
                   </a>
                 </div>
 
-                {/* Transparent approved pricing strip — no fabricated stats */}
+                {/* Transparent approved pricing strip */}
                 <dl
                   data-hero-animate
                   className="mt-12 grid max-w-xl grid-cols-1 gap-4 border-t border-[var(--border-subtle)] pt-6 sm:grid-cols-3"
@@ -112,9 +106,9 @@ export default function HomePage() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-ink-muted">Base Location</dt>
+                    <dt className="text-xs text-ink-muted">Final Year Projects</dt>
                     <dd className="mt-1 font-display text-base font-medium text-ink-primary">
-                      Hyderabad &amp; Online
+                      Custom Guidance
                     </dd>
                   </div>
                 </dl>
@@ -146,7 +140,7 @@ export default function HomePage() {
                 {/* Internships */}
                 <article
                   data-reveal
-                  className="flex h-full flex-col rounded-2xl border border-[var(--border-strong)] bg-surface-1 p-7"
+                  className="themed-card flex h-full flex-col rounded-2xl p-7"
                 >
                   <div className="flex items-center justify-between">
                     <Cpu className="h-5 w-5 text-accent-cyan" aria-hidden="true" />
@@ -166,9 +160,10 @@ export default function HomePage() {
                     </span>
                   </div>
                   <p className="mt-4 flex-1 text-sm leading-relaxed text-ink-secondary">
-                    12 hands-on tracks across AI/ML, Data Science, Cloud,
-                    DevOps, Salesforce, Full Stack, IoT, Embedded Systems, VLSI,
-                    and our Hyderabad offline capstone.
+                    12 domain-themed tracks covering Generative AI, DevOps, Java
+                    Full Stack, Python Full Stack, Embedded Systems, VLSI, Cloud
+                    Azure, Cybersecurity, Data Science, Salesforce, Full Stack
+                    Web, and IoT.
                   </p>
                   <a
                     href="#internships"
@@ -182,7 +177,7 @@ export default function HomePage() {
                 {/* Courses */}
                 <article
                   data-reveal
-                  className="flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-surface-1 p-7 transition-colors hover:border-[var(--border-default)]"
+                  className="themed-card flex h-full flex-col rounded-2xl p-7"
                 >
                   <div className="flex items-center justify-between">
                     <Code2 className="h-5 w-5 text-accent-cyan" aria-hidden="true" />
@@ -202,9 +197,9 @@ export default function HomePage() {
                     </span>
                   </div>
                   <p className="mt-4 flex-1 text-sm leading-relaxed text-ink-secondary">
-                    Deep-dive structured programs in C Programming, Python Full
-                    Stack Development, and Java Full Stack Development focused
-                    on strong fundamentals.
+                    Deep-dive structured programs in Generative AI, Java, Python
+                    Full Stack, and C Programming focused on strong fundamentals
+                    and real engineering execution.
                   </p>
                   <a
                     href="#courses"
@@ -215,36 +210,36 @@ export default function HomePage() {
                   </a>
                 </article>
 
-                {/* Workshops */}
+                {/* Final Year Projects — NO price displayed */}
                 <article
                   data-reveal
-                  className="flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-surface-1 p-7 transition-colors hover:border-[var(--border-default)]"
+                  className="themed-card flex h-full flex-col rounded-2xl p-7"
                 >
                   <div className="flex items-center justify-between">
-                    <Terminal className="h-5 w-5 text-accent-cyan" aria-hidden="true" />
-                    <span className="rounded-full bg-[var(--status-success-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--status-success)]">
-                      Free
+                    <GraduationCap
+                      className="h-5 w-5 text-accent-cyan"
+                      aria-hidden="true"
+                    />
+                    <span className="rounded-full bg-[var(--status-info-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--status-info)]">
+                      Tailored Scope
                     </span>
                   </div>
                   <h3 className="mt-5 font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary">
-                    Workshops
+                    Final Year Projects
                   </h3>
-                  <div className="mt-3 flex items-baseline gap-2.5 tabular-nums">
-                    <span className="font-display text-3xl font-semibold text-ink-primary">
-                      ₹0
-                    </span>
-                    <span className="text-sm text-ink-muted">Community Sessions</span>
-                  </div>
-                  <p className="mt-4 flex-1 text-sm leading-relaxed text-ink-secondary">
-                    Introductory workshop categories in Programming, Modern Web
-                    Development, and AI/ML concepts. Register interest to be
-                    notified when dates open.
+                  <p className="mt-3 font-display text-lg font-medium text-ink-primary">
+                    Discuss Your Project
+                  </p>
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-secondary">
+                    Have a project idea? Connect with our team to discuss your
+                    requirements, technical guidance and project development
+                    options.
                   </p>
                   <a
-                    href="#workshops"
+                    href="#final-year-projects"
                     className="mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
                   >
-                    View Workshop Topics
+                    Contact Our Team
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </a>
                 </article>
@@ -252,107 +247,20 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* 3. INTERACTIVE 12 INTERNSHIP TRACKS EXPLORER */}
+          {/* 3. DOMAIN-THEMED INTERNSHIPS EXPLORER */}
           <InternshipsExplorer />
 
-          {/* 4. CAREER-FOCUSED COURSES */}
-          <section
-            id="courses"
-            aria-labelledby="courses-heading"
-            className="border-t border-[var(--border-subtle)] bg-canvas-deep py-20 sm:py-28"
-          >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div
-                data-reveal
-                className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
-              >
-                <div className="max-w-2xl">
-                  <h2
-                    id="courses-heading"
-                    className="font-display text-3xl font-semibold tracking-[-0.03em] text-ink-primary sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]"
-                  >
-                    Career-Focused Courses
-                  </h2>
-                  <p className="mt-4 text-base leading-relaxed text-ink-secondary sm:text-lg">
-                    Mentor-supported tracks designed to build disciplined coding
-                    fundamentals and production-ready full-stack skills.
-                  </p>
-                </div>
+          {/* 4. DOMAIN-THEMED CAREER COURSES */}
+          <CoursesSection />
 
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-[var(--border-default)] bg-surface-1 px-5 py-3.5 tabular-nums">
-                  <span className="text-sm text-ink-muted line-through">
-                    {APPROVED_PRICING.course.originalFormatted}
-                  </span>
-                  <span className="font-display text-2xl font-semibold text-ink-primary">
-                    {APPROVED_PRICING.course.offerFormatted}
-                  </span>
-                  <span className="rounded-full bg-[var(--accent-violet-bg)] px-2.5 py-0.5 text-xs font-medium text-accent-violet-soft">
-                    {APPROVED_PRICING.course.discountLabel}
-                  </span>
-                </div>
-              </div>
+          {/* 5. DEDICATED FINAL YEAR PROJECTS (NO PRICE) */}
+          <FinalYearProjectsSection />
 
-              <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
-                {COURSE_PROGRAMS.map((course) => (
-                  <article
-                    key={course.slug}
-                    data-reveal
-                    className="flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-surface-1 p-7 transition-colors hover:border-[var(--border-strong)]"
-                  >
-                    <span className="font-mono text-xs font-medium text-accent-cyan">
-                      {course.tag}
-                    </span>
-                    <h3 className="mt-3 font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary">
-                      {course.title}
-                    </h3>
-                    <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-secondary">
-                      {course.shortDesc}
-                    </p>
-
-                    <ul className="mt-5 space-y-2 border-t border-[var(--border-subtle)] pt-5 text-sm text-ink-secondary">
-                      {course.focusAreas.map((area) => (
-                        <li key={area} className="flex items-center gap-2">
-                          <Check
-                            className="h-4 w-4 shrink-0 text-accent-cyan"
-                            aria-hidden="true"
-                          />
-                          <span>{area}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="mt-6 flex items-center justify-between gap-3 pt-2">
-                      <div className="flex items-baseline gap-2 tabular-nums">
-                        <span className="font-display text-xl font-semibold text-ink-primary">
-                          {course.offerFee}
-                        </span>
-                        <span className="text-xs text-ink-muted line-through">
-                          {course.originalFee}
-                        </span>
-                      </div>
-                      <a
-                        href={`https://wa.me/91${BRAND.contacts[0].phone}?text=${encodeURIComponent(
-                          `Hi GENXERAAI, I am interested in the ${course.title} course (${course.offerFee}).`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-accent-blue px-4 text-sm font-medium text-white transition-colors hover:bg-accent-blue-hover"
-                      >
-                        Enquire
-                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                      </a>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* 5. PLATFORM CAPABILITIES */}
+          {/* 6. PLATFORM CAPABILITIES */}
           <section
             id="platform"
             aria-labelledby="platform-heading"
-            className="border-t border-[var(--border-subtle)] bg-canvas py-20 sm:py-28"
+            className="border-t border-[var(--border-subtle)] bg-canvas-deep py-20 sm:py-28"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div data-reveal className="max-w-2xl">
@@ -375,7 +283,10 @@ export default function HomePage() {
                       <span className="font-mono text-xs font-medium tabular-nums text-accent-cyan">
                         {pillar.number}
                       </span>
-                      <span className="h-px flex-1 bg-[var(--border-subtle)]" aria-hidden="true" />
+                      <span
+                        className="h-px flex-1 bg-[var(--border-subtle)]"
+                        aria-hidden="true"
+                      />
                       <span className="text-xs text-ink-muted">{pillar.badge}</span>
                     </div>
                     <h3 className="font-display text-xl font-medium tracking-[-0.015em] text-ink-primary">
@@ -390,83 +301,30 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-            </div>
-          </section>
 
-          {/* 6. FREE COMMUNITY WORKSHOPS */}
-          <section
-            id="workshops"
-            aria-labelledby="workshops-heading"
-            className="border-t border-[var(--border-subtle)] bg-canvas-deep py-20 sm:py-28"
-          >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div data-reveal className="max-w-2xl">
-                <h2
-                  id="workshops-heading"
-                  className="font-display text-3xl font-semibold tracking-[-0.03em] text-ink-primary sm:text-4xl"
-                >
-                  Free Community Workshops
-                </h2>
-                <p className="mt-4 text-base leading-relaxed text-ink-secondary">
-                  Introductory sessions to help beginners explore programming,
-                  web development, and AI concepts before committing to a full
-                  track.
-                </p>
-              </div>
-
-              <div className="mt-10 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-                {WORKSHOP_PROGRAMS.map((ws) => (
-                  <div
-                    key={ws.slug}
-                    data-reveal
-                    className="flex flex-col justify-between gap-4 py-7 sm:flex-row sm:items-center"
-                  >
-                    <div className="max-w-2xl">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="font-mono text-xs font-medium text-accent-cyan">
-                          {ws.tag}
-                        </span>
-                        <span className="rounded-full bg-[var(--status-success-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--status-success)]">
-                          {ws.feeLabel}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 font-display text-xl font-medium text-ink-primary">
-                        {ws.title}
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
-                        {ws.shortDesc}
-                      </p>
-                    </div>
-                    <a
-                      href={`https://wa.me/91${BRAND.contacts[1].phone}?text=${encodeURIComponent(
-                        `Hi GENXERAAI, I would like to register interest for the free workshop: ${ws.title}.`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-1"
-                    >
-                      Register Interest
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                  </div>
-                ))}
-              </div>
-
-              {/* Compact honesty strip for learners */}
               <div
                 data-reveal
-                className="mt-10 grid grid-cols-1 gap-6 text-sm text-ink-secondary sm:grid-cols-3"
+                className="mt-12 grid grid-cols-1 gap-6 border-t border-[var(--border-subtle)] pt-10 text-sm text-ink-secondary sm:grid-cols-3"
               >
                 <div className="flex items-start gap-3">
-                  <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-accent-cyan" aria-hidden="true" />
+                  <BookOpen
+                    className="mt-0.5 h-4 w-4 shrink-0 text-accent-cyan"
+                    aria-hidden="true"
+                  />
                   <span>Structured syllabi aligned with practical lab work.</span>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Layers className="mt-0.5 h-4 w-4 shrink-0 text-accent-cyan" aria-hidden="true" />
-                  <span>Online, hybrid, and Hyderabad offline capstone options.</span>
+                  <Layers
+                    className="mt-0.5 h-4 w-4 shrink-0 text-accent-cyan"
+                    aria-hidden="true"
+                  />
+                  <span>Online, hybrid, and Hyderabad project guidance options.</span>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Award className="mt-0.5 h-4 w-4 shrink-0 text-accent-cyan" aria-hidden="true" />
+                  <Award
+                    className="mt-0.5 h-4 w-4 shrink-0 text-accent-cyan"
+                    aria-hidden="true"
+                  />
                   <span>Verifiable credentials issued upon evaluated completion.</span>
                 </div>
               </div>

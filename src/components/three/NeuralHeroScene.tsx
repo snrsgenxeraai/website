@@ -6,19 +6,23 @@ import * as THREE from "three";
 
 /**
  * Procedural AI Neural Constellation Core for GENXERAAI.
- * Color harmony strictly follows DESIGN.md:
- * - Cyan (#22D3EE) & Electric Blue (#3B82F6) primary nodes
- * - Sparse Violet (#7C3AED, <15%) depth nodes
- * - Deep blue synaptic edges (#1E3A8A / #2563EB)
+ * Adapts node/edge colors and opacity cleanly for both Dark (Black)
+ * and Light (White) themes.
  */
-function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
+function NeuralConstellation({
+  isMobile,
+  isLight,
+}: {
+  isMobile: boolean;
+  isLight: boolean;
+}) {
   const groupRef = useRef<THREE.Group>(null);
   const ringARef = useRef<THREE.Mesh>(null);
   const ringBRef = useRef<THREE.Mesh>(null);
   const pointerTarget = useRef(new THREE.Vector2(0, 0));
   const { size } = useThree();
 
-  const nodeCount = isMobile ? 48 : 88;
+  const nodeCount = isMobile ? 44 : 84;
   const maxDistance = isMobile ? 1.55 : 1.75;
 
   const {
@@ -28,7 +32,6 @@ function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
     edgeColors,
     particlePositions,
   } = useMemo(() => {
-    // Deterministic seeded PRNG so renders are stable and reproducible
     let seed = 4219;
     const rand = () => {
       seed = (seed * 16807) % 2147483647;
@@ -39,12 +42,11 @@ function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
     const colors = new Float32Array(nodeCount * 3);
     const pts: THREE.Vector3[] = [];
 
-    const cCyan = new THREE.Color("#22d3ee");
-    const cBlue = new THREE.Color("#3b82f6");
-    const cViolet = new THREE.Color("#7c3aed");
+    const cCyan = new THREE.Color(isLight ? "#0284c7" : "#22d3ee");
+    const cBlue = new THREE.Color(isLight ? "#1d4ed8" : "#3b82f6");
+    const cViolet = new THREE.Color(isLight ? "#6d28d9" : "#7c3aed");
 
     for (let i = 0; i < nodeCount; i++) {
-      // Fibonacci-ish shell with subtle radial jitter for an organic neural core
       const phi = Math.acos(1 - (2 * (i + 0.5)) / nodeCount);
       const theta = Math.PI * (1 + Math.sqrt(5)) * i;
       const radius = 1.65 + (rand() - 0.5) * 1.45;
@@ -59,7 +61,7 @@ function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
       pts.push(new THREE.Vector3(x, y, z));
 
       const r = rand();
-      const col = r < 0.13 ? cViolet : r < 0.56 ? cCyan : cBlue;
+      const col = r < 0.14 ? cViolet : r < 0.56 ? cCyan : cBlue;
       colors[i * 3] = col.r;
       colors[i * 3 + 1] = col.g;
       colors[i * 3 + 2] = col.b;
@@ -67,8 +69,8 @@ function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
 
     const lineCoords: number[] = [];
     const lineCols: number[] = [];
-    const edgeA = new THREE.Color("#1d4ed8");
-    const edgeB = new THREE.Color("#0891b2");
+    const edgeA = new THREE.Color(isLight ? "#2563eb" : "#1d4ed8");
+    const edgeB = new THREE.Color(isLight ? "#0284c7" : "#0891b2");
 
     for (let i = 0; i < pts.length; i++) {
       let connections = 0;
@@ -85,7 +87,7 @@ function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
       }
     }
 
-    const starCount = isMobile ? 90 : 180;
+    const starCount = isMobile ? 80 : 160;
     const stars = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       stars[i * 3] = (rand() - 0.5) * 14;
@@ -100,9 +102,8 @@ function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
       edgeColors: new Float32Array(lineCols),
       particlePositions: stars,
     };
-  }, [isMobile, maxDistance, nodeCount]);
+  }, [isLight, isMobile, maxDistance, nodeCount]);
 
-  // Build geometries imperatively for deterministic cleanup
   const { nodeGeo, edgeGeo, particleGeo } = useMemo(() => {
     const nGeo = new THREE.BufferGeometry();
     nGeo.setAttribute("position", new THREE.BufferAttribute(nodePositions, 3));
@@ -139,7 +140,6 @@ function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
     if (groupRef.current) {
-      // Gentle autonomous orbit + damped pointer parallax
       const targetRotY = t * 0.09 + pointerTarget.current.x * 0.22;
       const targetRotX = Math.sin(t * 0.18) * 0.08 + pointerTarget.current.y * 0.14;
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
@@ -153,15 +153,10 @@ function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
         dt * 2.4
       );
     }
-    if (ringARef.current) {
-      ringARef.current.rotation.z += dt * 0.08;
-    }
-    if (ringBRef.current) {
-      ringBRef.current.rotation.z -= dt * 0.055;
-    }
+    if (ringARef.current) ringARef.current.rotation.z += dt * 0.08;
+    if (ringBRef.current) ringBRef.current.rotation.z -= dt * 0.055;
   });
 
-  // Shift constellation cleanly to the right on wide viewports so headline copy breathes
   const xOffset = size.width >= 1024 ? 1.85 : size.width >= 768 ? 1.1 : 0;
   const scale = size.width >= 1024 ? 1.0 : size.width >= 768 ? 0.88 : 0.72;
 
@@ -169,57 +164,61 @@ function NeuralConstellation({ isMobile }: { isMobile: boolean }) {
     <>
       <points geometry={particleGeo}>
         <pointsMaterial
-          color="#67e8f9"
+          color={isLight ? "#0284c7" : "#67e8f9"}
           size={0.028}
           transparent
-          opacity={0.32}
+          opacity={isLight ? 0.28 : 0.32}
           sizeAttenuation
           depthWrite={false}
         />
       </points>
 
       <group ref={groupRef} position={[xOffset, 0.05, 0]} scale={scale}>
-        {/* Synaptic edges */}
         <lineSegments geometry={edgeGeo}>
           <lineBasicMaterial
             vertexColors
             transparent
-            opacity={0.38}
+            opacity={isLight ? 0.32 : 0.4}
             depthWrite={false}
           />
         </lineSegments>
 
-        {/* Neural nodes */}
         <points geometry={nodeGeo}>
           <pointsMaterial
             vertexColors
             size={isMobile ? 0.095 : 0.105}
             transparent
-            opacity={0.92}
+            opacity={isLight ? 0.85 : 0.92}
             sizeAttenuation
             depthWrite={false}
           />
         </points>
 
-        {/* Subtle geometric core */}
         <mesh>
           <icosahedronGeometry args={[0.72, 1]} />
           <meshBasicMaterial
-            color="#38bdf8"
+            color={isLight ? "#0284c7" : "#38bdf8"}
             wireframe
             transparent
-            opacity={0.14}
+            opacity={isLight ? 0.2 : 0.14}
           />
         </mesh>
 
-        {/* Orbiting lattice rings */}
         <mesh ref={ringARef} rotation={[Math.PI * 0.42, 0.25, 0]}>
           <torusGeometry args={[2.55, 0.009, 8, 96]} />
-          <meshBasicMaterial color="#22d3ee" transparent opacity={0.28} />
+          <meshBasicMaterial
+            color={isLight ? "#0369a1" : "#22d3ee"}
+            transparent
+            opacity={isLight ? 0.26 : 0.28}
+          />
         </mesh>
         <mesh ref={ringBRef} rotation={[Math.PI * 0.58, -0.35, 0.4]}>
           <torusGeometry args={[3.05, 0.007, 8, 96]} />
-          <meshBasicMaterial color="#7c3aed" transparent opacity={0.22} />
+          <meshBasicMaterial
+            color={isLight ? "#6d28d9" : "#7c3aed"}
+            transparent
+            opacity={isLight ? 0.2 : 0.22}
+          />
         </mesh>
       </group>
     </>
@@ -246,6 +245,7 @@ class SceneErrorBoundary extends React.Component<
 export default function NeuralHeroScene() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [isLight, setIsLight] = useState(false);
   const [contextLost, setContextLost] = useState(false);
 
   useEffect(() => {
@@ -253,11 +253,22 @@ export default function NeuralHeroScene() {
     const update = () => {
       setReducedMotion(mq.matches);
       setIsMobile(window.innerWidth < 768);
+      setIsLight(document.documentElement.dataset.theme === "light");
     };
     update();
+
+    const observer = new MutationObserver(() => {
+      setIsLight(document.documentElement.dataset.theme === "light");
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
     mq.addEventListener("change", update);
     window.addEventListener("resize", update, { passive: true });
     return () => {
+      observer.disconnect();
       mq.removeEventListener("change", update);
       window.removeEventListener("resize", update);
     };
@@ -270,9 +281,7 @@ export default function NeuralHeroScene() {
     />
   );
 
-  if (reducedMotion || contextLost) {
-    return fallback;
-  }
+  if (reducedMotion || contextLost) return fallback;
 
   return (
     <SceneErrorBoundary fallback={fallback}>
@@ -290,14 +299,17 @@ export default function NeuralHeroScene() {
           }}
           onCreated={({ gl }) => {
             const canvas = gl.domElement;
-            const handleLost = (e: Event) => {
-              e.preventDefault();
-              setContextLost(true);
-            };
-            canvas.addEventListener("webglcontextlost", handleLost, false);
+            canvas.addEventListener(
+              "webglcontextlost",
+              (e) => {
+                e.preventDefault();
+                setContextLost(true);
+              },
+              false
+            );
           }}
         >
-          <NeuralConstellation isMobile={isMobile} />
+          <NeuralConstellation isMobile={isMobile} isLight={isLight} />
         </Canvas>
       </div>
     </SceneErrorBoundary>

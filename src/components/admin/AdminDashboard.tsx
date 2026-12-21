@@ -299,7 +299,7 @@ export function AdminDashboard() {
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
               required
-              className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
+              className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
             />
           </div>
           <div>
@@ -316,7 +316,7 @@ export function AdminDashboard() {
               value={passwordInput}
               onChange={(e) => setPasswordInput(e.target.value)}
               required
-              className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
+              className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
             />
           </div>
 
@@ -614,7 +614,7 @@ export function AdminDashboard() {
                   return (
                     <tr
                       key={rec.registrationId}
-                      className="transition-colors hover:bg-white/[0.02]"
+                      className="transition-colors hover-tint"
                     >
                       <td className="px-4 py-3 font-mono text-xs tabular-nums text-accent-cyan">
                         {rec.registrationId}
@@ -641,7 +641,7 @@ export function AdminDashboard() {
                               paymentStatus: e.target.value as PaymentStatus,
                             })
                           }
-                          className="h-8 rounded-md border border-[var(--border-default)] bg-[#070C17] px-2 text-xs text-ink-primary focus:border-accent-cyan focus:outline-none disabled:opacity-50"
+                          className="h-8 rounded-md border border-[var(--border-default)] bg-input-surface px-2 text-xs text-ink-primary focus:border-accent-cyan focus:outline-none disabled:opacity-50"
                         >
                           {PAYMENT_STATUSES.map((p) => (
                             <option key={p} value={p}>
@@ -661,7 +661,7 @@ export function AdminDashboard() {
                                 .value as RegistrationStatus,
                             })
                           }
-                          className="h-8 rounded-md border border-[var(--border-default)] bg-[#070C17] px-2 text-xs text-ink-primary focus:border-accent-cyan focus:outline-none disabled:opacity-50"
+                          className="h-8 rounded-md border border-[var(--border-default)] bg-input-surface px-2 text-xs text-ink-primary focus:border-accent-cyan focus:outline-none disabled:opacity-50"
                         >
                           {REGISTRATION_STATUSES.map((s) => (
                             <option key={s} value={s}>

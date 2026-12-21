@@ -13,7 +13,7 @@ export const BRAND = {
   domain: "https://www.genxeraai.com",
   tagline: "Where Curiosity Meets Clarity.",
   description:
-    "Hands-on AI and technology education offering structured internships, career-focused courses, and interactive workshops in Hyderabad and online.",
+    "Hands-on AI and technology education offering structured internships, career-focused courses, and final year project guidance in Hyderabad and online.",
   instagramUrl: "https://www.instagram.com/genxeraai/",
   contacts: [
     {
@@ -21,6 +21,7 @@ export const BRAND = {
       phone: "9392352608",
       display: "+91 93923 52608",
       href: "tel:+919392352608",
+      waBase: "https://wa.me/919392352608",
       whatsappHref:
         "https://wa.me/919392352608?text=Hi%20GENXERAAI%2C%20I%20would%20like%20to%20know%20more%20about%20your%20programs.",
     },
@@ -29,6 +30,7 @@ export const BRAND = {
       phone: "9392643272",
       display: "+91 93926 43272",
       href: "tel:+919392643272",
+      waBase: "https://wa.me/919392643272",
       whatsappHref:
         "https://wa.me/919392643272?text=Hi%20GENXERAAI%2C%20I%20would%20like%20to%20know%20more%20about%20your%20programs.",
     },
@@ -66,3 +68,37 @@ export const APPROVED_PRICING = {
     discountLabel: "33% OFF",
   },
 } as const;
+
+export const FINAL_YEAR_PROJECT_WHATSAPP_MESSAGE =
+  "Hello GENXERAAI Team, I am interested in discussing a final year project. Please contact me to discuss the requirements and available options.";
+
+export function buildEnrollWhatsAppUrl(
+  contactIndex: number,
+  details: {
+    fullName: string;
+    rollNumber: string;
+    collegeName: string;
+    programName: string;
+    mobileNumber: string;
+  }
+): string {
+  const contact = BRAND.contacts[contactIndex] ?? BRAND.contacts[0];
+  const message = [
+    "Hello GENXERAAI Team,",
+    "",
+    "I would like to enroll in your program.",
+    "",
+    "Student Details:",
+    `Full Name: ${details.fullName}`,
+    `Roll Number: ${details.rollNumber}`,
+    `College Name: ${details.collegeName}`,
+    `Selected Program: ${details.programName}`,
+    `Mobile Number: ${details.mobileNumber}`,
+    "",
+    "Please share the next steps for registration.",
+    "",
+    "Thank you.",
+  ].join("\n");
+
+  return `${contact.waBase}?text=${encodeURIComponent(message)}`;
+}

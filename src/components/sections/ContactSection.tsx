@@ -7,7 +7,6 @@ import { BRAND } from "@/lib/constants/brand";
 import {
   COURSE_PROGRAMS,
   INTERNSHIP_TRACKS,
-  WORKSHOP_PROGRAMS,
 } from "@/lib/constants/programs";
 
 export function ContactSection() {
@@ -164,7 +163,7 @@ export function ContactSection() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+                    className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
                     required
                   />
                 </div>
@@ -182,7 +181,7 @@ export function ContactSection() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="10-digit mobile number"
-                    className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+                    className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
                     required
                   />
                 </div>
@@ -199,10 +198,10 @@ export function ContactSection() {
                   id="enquiry-program"
                   value={program}
                   onChange={(e) => setProgram(e.target.value)}
-                  className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
+                  className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-[var(--border-focus)] focus:outline-none"
                   required
                 >
-                  <option value="">Choose an internship, course, or workshop</option>
+                  <option value="">Choose an internship or course</option>
                   <optgroup label="Career Courses (₹9,999 Offer · ₹15,000 Original)">
                     {COURSE_PROGRAMS.map((c) => (
                       <option key={c.slug} value={`${c.title} Course (${c.offerFee})`}>
@@ -214,13 +213,6 @@ export function ContactSection() {
                     {INTERNSHIP_TRACKS.map((t) => (
                       <option key={t.slug} value={`${t.title} (${t.offerFee})`}>
                         {t.title} — {t.offerFee}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Community Workshops (Free / ₹0)">
-                    {WORKSHOP_PROGRAMS.map((w) => (
-                      <option key={w.slug} value={`Workshop: ${w.title} (Free)`}>
-                        {w.title} — Free
                       </option>
                     ))}
                   </optgroup>
@@ -238,7 +230,7 @@ export function ContactSection() {
                       className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-lg border px-3.5 text-sm transition-colors ${
                         recipientIdx === idx
                           ? "border-[var(--border-strong)] bg-[var(--accent-cyan-bg)] text-ink-primary"
-                          : "border-[var(--border-subtle)] bg-[#070C17] text-ink-secondary hover:border-[var(--border-default)]"
+                          : "border-[var(--border-subtle)] bg-input-surface text-ink-secondary hover:border-[var(--border-default)]"
                       }`}
                     >
                       <input

@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Space_Grotesk, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { APPROVED_PRICING, BRAND } from "@/lib/constants/brand";
 import { COURSE_PROGRAMS, INTERNSHIP_TRACKS } from "@/lib/constants/programs";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { EnrollModalProvider } from "@/components/modals/EnrollModalContext";
+import { WhatsAppAssistant } from "@/components/widgets/WhatsAppAssistant";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -32,28 +35,27 @@ export const metadata: Metadata = {
     template: `%s | ${BRAND.name}`,
   },
   description:
-    "GENXERAAI delivers hands-on internships in AI/ML, Data Science, Cloud, DevOps, Full-Stack, IoT, Embedded Systems, and VLSI (₹2,000 offer) plus career-focused courses (₹9,999 offer).",
+    "GENXERAAI delivers domain-themed internships in Generative AI, DevOps, Java Full Stack, Python Full Stack, Embedded Systems, VLSI, Cloud Azure, Cybersecurity, and Data Science (₹2,000 offer), career courses (₹9,999 offer), and final year project guidance.",
   keywords: [
     "GENXERAAI",
-    "AI internships Hyderabad",
-    "machine learning internship",
-    "data science internship",
-    "cloud computing internship",
-    "Python full stack course",
-    "Java full stack course",
-    "C programming course",
+    "Generative AI internship Hyderabad",
+    "DevOps internship",
+    "Java Full Stack course",
+    "Python Full Stack course",
+    "Embedded Systems internship",
     "VLSI internship",
-    "IoT internship",
+    "Cloud Azure internship",
+    "Cybersecurity internship",
+    "Data Science internship",
+    "Final Year Projects Hyderabad",
     "Beeramguda Hyderabad tech education",
   ],
-  alternates: {
-    canonical: "/",
-  },
+  alternates: { canonical: "/" },
   openGraph: {
     siteName: BRAND.name,
     title: `${BRAND.name} — ${BRAND.tagline}`,
     description:
-      "Hands-on internships (₹2,000 offer) and career-focused technology courses (₹9,999 offer) in Hyderabad and online.",
+      "Domain-themed internships (₹2,000 offer), career courses (₹9,999 offer), and final year project guidance.",
     type: "website",
     url: BRAND.domain,
     locale: "en_IN",
@@ -62,9 +64,23 @@ export const metadata: Metadata = {
     card: "summary",
     title: `${BRAND.name} — ${BRAND.tagline}`,
     description:
-      "12 practical internship tracks and structured programming & full-stack courses.",
+      "Practical internships, career courses, and final year project guidance from GENXERAAI.",
   },
 };
+
+const themeInitScript = `
+(function(){
+  try {
+    var saved = localStorage.getItem('genxeraai-theme');
+    var theme = (saved === 'light' || saved === 'dark')
+      ? saved
+      : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    document.documentElement.dataset.theme = theme;
+  } catch (e) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+})();
+`;
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -141,14 +157,24 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
     >
+      <head>
+        <meta name="theme-color" content="#05070c" />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-screen bg-canvas font-sans text-ink-primary antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        {children}
+        <ThemeProvider>
+          <EnrollModalProvider>
+            {children}
+            <WhatsAppAssistant />
+          </EnrollModalProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -247,7 +247,7 @@ export function RegistrationForm() {
             onChange={(e) => setStudentName(e.target.value)}
             placeholder="Full name as on college records"
             required
-            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
           />
         </div>
 
@@ -265,7 +265,7 @@ export function RegistrationForm() {
             onChange={(e) => setRollNumber(e.target.value.toUpperCase())}
             placeholder="e.g. 22B81A0501"
             required
-            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 font-mono text-base uppercase text-ink-primary placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 font-mono text-base uppercase text-ink-primary placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
           />
         </div>
       </div>
@@ -285,7 +285,7 @@ export function RegistrationForm() {
           onChange={(e) => setCollegeName(e.target.value)}
           placeholder="Enter full college / institution name"
           required
-          className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+          className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
         />
       </div>
 
@@ -304,7 +304,7 @@ export function RegistrationForm() {
             onChange={(e) => setDepartment(e.target.value)}
             placeholder="e.g. CSE, AI & ML, ECE, IT"
             required
-            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
           />
         </div>
 
@@ -320,7 +320,7 @@ export function RegistrationForm() {
             value={academicYear}
             onChange={(e) => setAcademicYear(e.target.value)}
             required
-            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
+            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
           >
             <option value="">Select academic year</option>
             {ACADEMIC_YEARS.map((yr) => (
@@ -348,7 +348,7 @@ export function RegistrationForm() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="student@example.com"
             required
-            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
           />
         </div>
 
@@ -367,7 +367,7 @@ export function RegistrationForm() {
             onChange={(e) => setMobile(e.target.value)}
             placeholder="10-digit mobile number"
             required
-            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+            className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
           />
         </div>
       </div>
@@ -384,7 +384,7 @@ export function RegistrationForm() {
           value={internshipDomain}
           onChange={(e) => setInternshipDomain(e.target.value)}
           required
-          className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
+          className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
         >
           <option value="">Select an internship domain</option>
           {INTERNSHIP_TRACKS.map((track) => (

@@ -118,7 +118,7 @@ export function VerificationPortal() {
               placeholder="Enter full college name"
               autoComplete="organization"
               required
-              className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+              className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
             />
           </div>
 
@@ -136,7 +136,7 @@ export function VerificationPortal() {
               onChange={(e) => setRollNumber(e.target.value)}
               placeholder="e.g. 22B81A0501"
               required
-              className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-[#070C17] px-3.5 font-mono text-base uppercase text-ink-primary placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
+              className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 font-mono text-base uppercase text-ink-primary placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-accent-cyan focus:outline-none"
             />
             <p className="mt-1.5 text-xs text-ink-muted">
               Spaces and letter casing in roll numbers are automatically normalized.

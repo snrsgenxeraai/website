@@ -1,23 +1,44 @@
 @import "tailwindcss";
 
-:root {
-  /* Core Surfaces — Obsidian-Navy Ladder (DESIGN.md) */
-  --bg-canvas: #050810;
-  --bg-canvas-deep: #03050b;
-  --bg-surface-1: #0a101d;
-  --bg-surface-2: #10192b;
-  --bg-surface-3: #162238;
-  --bg-glass: rgba(10, 16, 29, 0.62);
-  --bg-glass-strong: rgba(10, 16, 29, 0.82);
+/* ---------------------------------------------------------------------------
+ * GENXERAAI Centralized Dual-Theme Tokens (DESIGN.md)
+ * - Dark Theme (default): Deep black / obsidian charcoal + electric blue/cyan
+ * - Light Theme: Clean white / soft off-white + navy-black ink + blue/cyan
+ * --------------------------------------------------------------------------- */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core Surfaces */
+  --bg-canvas: #05070c;
+  --bg-canvas-deep: #020408;
+  --bg-surface-1: #0b101b;
+  --bg-surface-2: #111827;
+  --bg-surface-3: #182235;
+  --bg-input: #070b14;
+  --bg-hover: rgba(255, 255, 255, 0.04);
+  --bg-glass: rgba(11, 16, 27, 0.72);
+  --bg-glass-strong: rgba(5, 7, 12, 0.88);
+  --hero-vignette: linear-gradient(
+    90deg,
+    rgba(2, 4, 8, 0.94) 0%,
+    rgba(2, 4, 8, 0.76) 46%,
+    rgba(2, 4, 8, 0.2) 100%
+  );
+  --hero-mesh-bg:
+    radial-gradient(60% 50% at 50% 0%, rgba(37, 99, 235, 0.16) 0%, transparent 70%),
+    radial-gradient(40% 40% at 80% 25%, rgba(34, 211, 238, 0.1) 0%, transparent 65%),
+    radial-gradient(35% 35% at 15% 40%, rgba(124, 58, 237, 0.07) 0%, transparent 65%);
 
   /* Borders / Hairlines */
-  --border-subtle: rgba(148, 179, 255, 0.1);
-  --border-default: rgba(148, 179, 255, 0.18);
-  --border-strong: rgba(56, 189, 248, 0.38);
+  --border-subtle: rgba(148, 179, 255, 0.11);
+  --border-default: rgba(148, 179, 255, 0.2);
+  --border-strong: rgba(56, 189, 248, 0.42);
   --border-focus: #22d3ee;
 
-  /* Ink (WCAG 2.2 AA+ on #050810) */
-  --text-primary: #f2f6fc;
+  /* Ink (WCAG 2.2 AA+ on #05070C) */
+  --text-primary: #f5f7fa;
   --text-secondary: #b8c5d9;
   --text-muted: #8b9bb5;
   --text-inverse: #040a12;
@@ -25,7 +46,7 @@
   /* Accent Triad */
   --accent-blue: #2563eb;
   --accent-blue-hover: #1d4ed8;
-  --accent-blue-glow: rgba(37, 99, 235, 0.32);
+  --accent-blue-glow: rgba(37, 99, 235, 0.34);
 
   --accent-cyan: #22d3ee;
   --accent-cyan-soft: #67e8f9;
@@ -44,6 +65,72 @@
   --status-error-bg: rgba(251, 113, 133, 0.12);
   --status-info: #38bdf8;
   --status-info-bg: rgba(56, 189, 248, 0.12);
+
+  --card-shadow: none;
+  --card-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core Surfaces — crisp white & soft off-white */
+  --bg-canvas: #ffffff;
+  --bg-canvas-deep: #f4f7fb;
+  --bg-surface-1: #ffffff;
+  --bg-surface-2: #f1f5fa;
+  --bg-surface-3: #e6edf7;
+  --bg-input: #f8fafd;
+  --bg-hover: rgba(15, 23, 42, 0.04);
+  --bg-glass: rgba(255, 255, 255, 0.82);
+  --bg-glass-strong: rgba(255, 255, 255, 0.92);
+  --hero-vignette: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.84) 48%,
+    rgba(255, 255, 255, 0.25) 100%
+  );
+  --hero-mesh-bg:
+    radial-gradient(60% 50% at 50% 0%, rgba(37, 99, 235, 0.09) 0%, transparent 70%),
+    radial-gradient(40% 40% at 80% 25%, rgba(2, 132, 199, 0.08) 0%, transparent 65%),
+    radial-gradient(35% 35% at 15% 40%, rgba(124, 58, 237, 0.05) 0%, transparent 65%);
+
+  /* Borders / Hairlines */
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-default: rgba(15, 23, 42, 0.16);
+  --border-strong: rgba(2, 132, 199, 0.45);
+  --border-focus: #0284c7;
+
+  /* Ink (WCAG 2.2 AA+ on #FFFFFF) */
+  --text-primary: #0b1220;
+  --text-secondary: #334155;
+  --text-muted: #52627a;
+  --text-inverse: #ffffff;
+
+  /* Accent Triad (tuned for contrast on light surfaces) */
+  --accent-blue: #1d4ed8;
+  --accent-blue-hover: #1e40af;
+  --accent-blue-glow: rgba(29, 78, 216, 0.22);
+
+  --accent-cyan: #0369a1;
+  --accent-cyan-soft: #0284c7;
+  --accent-cyan-bg: rgba(2, 132, 199, 0.09);
+
+  --accent-violet: #6d28d9;
+  --accent-violet-soft: #6d28d9;
+  --accent-violet-bg: rgba(109, 40, 217, 0.09);
+
+  /* Semantic Status (AA+ on light surfaces) */
+  --status-success: #047857;
+  --status-success-bg: rgba(4, 120, 87, 0.1);
+  --status-warning: #b45309;
+  --status-warning-bg: rgba(180, 83, 9, 0.1);
+  --status-error: #be123c;
+  --status-error-bg: rgba(190, 18, 60, 0.09);
+  --status-info: #0369a1;
+  --status-info-bg: rgba(3, 105, 161, 0.1);
+
+  --card-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --card-shadow-hover: 0 12px 28px rgba(15, 23, 42, 0.09);
 }
 
 @theme inline {
@@ -52,6 +139,7 @@
   --color-surface-1: var(--bg-surface-1);
   --color-surface-2: var(--bg-surface-2);
   --color-surface-3: var(--bg-surface-3);
+  --color-input-surface: var(--bg-input);
 
   --color-ink-primary: var(--text-primary);
   --color-ink-secondary: var(--text-secondary);
@@ -74,7 +162,6 @@
   html {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    color-scheme: dark;
     scroll-behavior: smooth;
   }
 
@@ -85,6 +172,7 @@
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   :focus-visible {
@@ -97,6 +185,7 @@
 .glass-panel {
   background-color: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
 }
 
 @supports (backdrop-filter: blur(1px)) {
@@ -107,12 +196,32 @@
   }
 }
 
-/* Subtle hero radial backdrop */
 .hero-mesh {
-  background-image:
-    radial-gradient(60% 50% at 50% 0%, rgba(37, 99, 235, 0.16) 0%, transparent 70%),
-    radial-gradient(40% 40% at 80% 25%, rgba(34, 211, 238, 0.1) 0%, transparent 65%),
-    radial-gradient(35% 35% at 15% 40%, rgba(124, 58, 237, 0.08) 0%, transparent 65%);
+  background-image: var(--hero-mesh-bg);
+}
+
+.hero-vignette {
+  background: var(--hero-vignette);
+}
+
+.themed-card {
+  background-color: var(--bg-surface-1);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.themed-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.hover-tint:hover {
+  background-color: var(--bg-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {

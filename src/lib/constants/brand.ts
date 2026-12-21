@@ -70,7 +70,7 @@ export const APPROVED_PRICING = {
 } as const;
 
 export const FINAL_YEAR_PROJECT_WHATSAPP_MESSAGE =
-  "Hello GENXERAAI Team, I am interested in discussing a final year project. Please contact me to discuss the requirements and available options.";
+  "Hello GENXERAAI Team, I would like to discuss my final year project requirements. Please share the available options.";
 
 export function buildEnrollWhatsAppUrl(
   contactIndex: number,

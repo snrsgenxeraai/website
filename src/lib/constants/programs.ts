@@ -607,9 +607,9 @@ export const PLATFORM_PILLARS: readonly PlatformPillar[] = [
 ];
 
 export const FINAL_YEAR_PROJECTS = {
-  heading: "Discuss Your Final Year Project",
+  heading: "Have a Project Idea? Let's Build It Together.",
   description:
-    "Have a project idea? Connect with our team to discuss your requirements, technical guidance and project development options.",
+    "Discuss your final year project requirements, technical guidance and development possibilities with the GENXERAAI team.",
   ctaLabel: "Contact Our Team",
   highlights: [
     "Software, AI/ML, Cloud, IoT, Embedded, and VLSI project domains",

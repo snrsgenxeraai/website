@@ -2,7 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { ArrowUpRight, MessageCircle, X } from "lucide-react";
-import { BRAND } from "@/lib/constants/brand";
+import {
+  BRAND,
+  FINAL_YEAR_PROJECT_WHATSAPP_MESSAGE,
+} from "@/lib/constants/brand";
 import { cn } from "@/lib/utils";
 
 const QUICK_OPTIONS = [
@@ -28,8 +31,7 @@ const QUICK_OPTIONS = [
   },
   {
     label: "Final Year Projects",
-    message:
-      "Hello GENXERAAI Team, I am interested in discussing a final year project. Please contact me to discuss the requirements and available options.",
+    message: FINAL_YEAR_PROJECT_WHATSAPP_MESSAGE,
   },
   {
     label: "Talk to Our Team",

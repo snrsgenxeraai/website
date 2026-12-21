@@ -14,7 +14,6 @@ import { HomeMotionScope } from "@/components/motion/HomeMotionScope";
 import { InternshipsExplorer } from "@/components/sections/InternshipsExplorer";
 import { CoursesSection } from "@/components/sections/CoursesSection";
 import { FinalYearProjectsSection } from "@/components/sections/FinalYearProjectsSection";
-import { ContactSection } from "@/components/sections/ContactSection";
 import { APPROVED_PRICING } from "@/lib/constants/brand";
 import { PLATFORM_PILLARS } from "@/lib/constants/programs";
 
@@ -253,10 +252,7 @@ export default function HomePage() {
           {/* 4. DOMAIN-THEMED CAREER COURSES */}
           <CoursesSection />
 
-          {/* 5. DEDICATED FINAL YEAR PROJECTS (NO PRICE) */}
-          <FinalYearProjectsSection />
-
-          {/* 6. PLATFORM CAPABILITIES */}
+          {/* 5. PLATFORM CAPABILITIES */}
           <section
             id="platform"
             aria-labelledby="platform-heading"
@@ -331,8 +327,8 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* 7. ADMISSIONS & CONTACT */}
-          <ContactSection />
+          {/* 6. FINAL YEAR PROJECTS / CONTACT OUR TEAM (NO PRICE) */}
+          <FinalYearProjectsSection />
         </main>
       </HomeMotionScope>
 

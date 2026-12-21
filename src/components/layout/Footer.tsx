@@ -12,7 +12,7 @@ export function Footer() {
           {/* Brand Column */}
           <div className="space-y-4 md:col-span-5">
             <Link
-              href="#top"
+              href="/"
               className="inline-block font-display text-xl font-bold tracking-[-0.03em] text-ink-primary"
             >
               GENXERA<span className="text-accent-cyan">AI</span>
@@ -37,34 +37,39 @@ export function Footer() {
             <h3 className="text-sm font-semibold text-ink-primary">Explore</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-ink-secondary">
               <li>
-                <a href="#pathways" className="transition-colors hover:text-accent-cyan">
+                <Link href="/#pathways" className="transition-colors hover:text-accent-cyan">
                   Learning Pathways
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#internships" className="transition-colors hover:text-accent-cyan">
+                <Link href="/#internships" className="transition-colors hover:text-accent-cyan">
                   12 Internship Tracks
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#courses" className="transition-colors hover:text-accent-cyan">
+                <Link href="/#courses" className="transition-colors hover:text-accent-cyan">
                   Career Courses
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#workshops" className="transition-colors hover:text-accent-cyan">
+                <Link href="/#workshops" className="transition-colors hover:text-accent-cyan">
                   Free Workshops
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#platform" className="transition-colors hover:text-accent-cyan">
-                  Platform Capabilities
-                </a>
+                <Link href="/register" className="transition-colors hover:text-accent-cyan">
+                  Internship Registration
+                </Link>
               </li>
               <li>
-                <a href="#contact" className="transition-colors hover:text-accent-cyan">
-                  Contact Admissions
-                </a>
+                <Link href="/verify" className="transition-colors hover:text-accent-cyan">
+                  College Verification
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin" className="transition-colors hover:text-accent-cyan">
+                  Admin Portal
+                </Link>
               </li>
             </ul>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { ArrowUpRight, MapPin, MessageCircle, Phone } from "lucide-react";
 import { BRAND } from "@/lib/constants/brand";
 import {
@@ -137,8 +138,14 @@ export function ContactSection() {
               Start an Enrollment Enquiry
             </h3>
             <p className="mt-2 text-sm text-ink-secondary">
-              No account needed — submit below to open a pre-filled WhatsApp
-              enquiry directly with your chosen admissions contact.
+              Submit below to open a pre-filled WhatsApp enquiry, or use the{" "}
+              <Link
+                href="/register"
+                className="font-medium text-accent-cyan underline-offset-4 hover:underline"
+              >
+                Official Internship Registration Form
+              </Link>{" "}
+              to receive a Registration ID synchronized with our database.
             </p>
 
             <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">

@@ -13,7 +13,7 @@ const NAV_LINKS = [
   { href: "/#courses", label: "Courses" },
   { href: "/#final-year-projects", label: "Final Year Projects" },
   { href: "/#platform", label: "Platform" },
-  { href: "/verify", label: "College Verification" },
+  { href: "/verify", label: "Verify Student" },
 ] as const;
 
 export function Navbar() {

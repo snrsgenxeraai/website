@@ -218,7 +218,7 @@ export function RegistrationForm() {
             href="/verify"
             className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-default)] px-5 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
           >
-            Open College Verification
+            Verify Student
           </Link>
         </div>
       </div>

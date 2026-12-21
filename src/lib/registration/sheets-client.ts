@@ -124,6 +124,15 @@ export async function verifyRegistrationInSheet(
   });
 }
 
+export async function verifyRollOnlyInSheet(
+  rollNumber: string
+): Promise<SheetsResult<{ verified: boolean }>> {
+  return callAppsScript<{ verified: boolean }>({
+    action: "verify_roll",
+    rollNumber,
+  });
+}
+
 export async function listRegistrationsFromSheet(): Promise<
   SheetsResult<{ records: RegistrationRecord[] }>
 > {

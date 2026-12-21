@@ -329,6 +329,34 @@ function handleVerify(body) {
   return jsonResponse({ ok: true, found: false });
 }
 
+function handleVerifyRollOnly(body) {
+  const sheet = getRegistrationsSheet();
+  const rollNorm = normalizeRoll(body.rollNumber);
+
+  if (!rollNorm) {
+    return jsonResponse({
+      ok: false,
+      code: "VALIDATION_ERROR",
+      error: "Roll number is required.",
+    });
+  }
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return jsonResponse({ ok: true, verified: false });
+  }
+
+  const rollColumn = sheet.getRange(2, 3, lastRow - 1, 1).getValues();
+  for (let i = 0; i < rollColumn.length; i++) {
+    if (normalizeRoll(rollColumn[i][0]) === rollNorm) {
+      // Strictly boolean outcome — zero PII returned.
+      return jsonResponse({ ok: true, verified: true });
+    }
+  }
+
+  return jsonResponse({ ok: true, verified: false });
+}
+
 function handleAdminList() {
   const sheet = getRegistrationsSheet();
   const lastRow = sheet.getLastRow();
@@ -453,6 +481,8 @@ function doPost(e) {
         return handleRegister(body);
       case "verify":
         return handleVerify(body);
+      case "verify_roll":
+        return handleVerifyRollOnly(body);
       case "admin_list":
         return handleAdminList();
       case "admin_update":

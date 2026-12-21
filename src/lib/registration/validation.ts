@@ -169,6 +169,39 @@ export function validateVerifyInput(
   return { ok: true, data: { collegeName, rollNumber } };
 }
 
+export function validateRollOnlyInput(
+  raw: unknown
+):
+  | { ok: true; data: { rollNumber: string; refresh: boolean } }
+  | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, error: "Invalid verification request." };
+  }
+  const input = raw as Record<string, unknown>;
+  const rawRoll = String(input.rollNumber ?? "");
+
+  if (!rawRoll.trim()) {
+    return { ok: false, error: "Please enter your college roll number." };
+  }
+
+  const rollNumber = normalizeRollNumber(rawRoll);
+  if (!ROLL_REGEX.test(rollNumber)) {
+    return {
+      ok: false,
+      error:
+        "Please enter a valid college roll number (3–32 letters, numbers, or - / _).",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      rollNumber,
+      refresh: input.refresh === true,
+    },
+  };
+}
+
 export function isPaymentStatus(v: unknown): v is PaymentStatus {
   return typeof v === "string" && (PAYMENT_STATUSES as readonly string[]).includes(v);
 }

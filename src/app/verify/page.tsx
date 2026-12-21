@@ -3,12 +3,12 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { VerificationPortal } from "@/components/forms/VerificationPortal";
+import { VerifyStudentForm } from "@/components/forms/VerifyStudentForm";
 
 export const metadata: Metadata = {
-  title: "College Verification",
+  title: "Verify Student",
   description:
-    "Official S.N.R.S. GenXEraAI portal for college TPOs and placement coordinators to verify student internship registrations using college name and roll number.",
+    "Verify a student's registration status securely against the official GENXERAAI Google Spreadsheet using their college roll number.",
 };
 
 export default function VerifyPage() {
@@ -27,20 +27,19 @@ export default function VerifyPage() {
 
           <div className="mt-6">
             <p className="font-mono text-xs font-medium tracking-[0.1em] text-accent-cyan uppercase">
-              S.N.R.S. GenXEraAI
+              GENXERAAI
             </p>
             <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-ink-primary sm:text-4xl">
-              College Registration Verification
+              Verify Student
             </h1>
             <p className="mt-3 text-base leading-relaxed text-ink-secondary">
-              For Training &amp; Placement Officers (TPOs) and placement
-              coordinators to confirm a student&apos;s internship registration
-              status directly against our company registry.
+              Enter your college roll number to check your registration
+              verification status.
             </p>
           </div>
 
           <div className="mt-8">
-            <VerificationPortal />
+            <VerifyStudentForm />
           </div>
         </div>
       </main>

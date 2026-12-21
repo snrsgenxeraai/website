@@ -61,7 +61,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/verify" className="transition-colors hover:text-accent-cyan">
-                  College Verification
+                  Verify Student
                 </Link>
               </li>
               <li>

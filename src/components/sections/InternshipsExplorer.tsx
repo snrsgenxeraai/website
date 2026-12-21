@@ -160,6 +160,13 @@ export function InternshipsExplorer() {
             </article>
           ))}
         </div>
+
+        <p className="mt-8 text-xs leading-relaxed text-ink-muted">
+          Technology logos are trademarks of their respective owners and are
+          displayed solely to identify educational topics. GENXERAAI is not
+          affiliated with, sponsored by, or officially endorsed by these
+          organizations.
+        </p>
       </div>
 
       <dialog
@@ -177,7 +184,7 @@ export function InternshipsExplorer() {
               themeKey={selectedTrack.themeKey}
               tag={selectedTrack.domain}
               metaRight={selectedTrack.duration}
-              className="h-32"
+              size="modal"
             />
             <div className="p-6 sm:p-8">
               <div className="flex items-start justify-between gap-4">

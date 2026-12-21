@@ -58,6 +58,7 @@ export function CoursesSection() {
                 themeKey={course.themeKey}
                 tag={course.tag}
                 metaRight="Career Course"
+                size="modal"
                 className="h-32"
               />
 

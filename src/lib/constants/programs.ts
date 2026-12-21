@@ -79,7 +79,7 @@ const C_PRICE = APPROVED_PRICING.course;
 
 /**
  * 12 Internship Tracks — every domain has its own distinct visual identity.
- * Approved pricing strictly enforced: ₹4,000 original / ₹2,000 offer.
+ * Approved pricing strictly enforced: ₹4,000 original / ₹1,999 offer.
  * Final Year Projects live separately without any displayed price.
  */
 export const INTERNSHIP_TRACKS: readonly InternshipTrack[] = [

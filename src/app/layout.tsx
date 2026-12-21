@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: `%s | ${BRAND.name}`,
   },
   description:
-    "GENXERAAI delivers domain-themed internships in Generative AI, DevOps, Java Full Stack, Python Full Stack, Embedded Systems, VLSI, Cloud Azure, Cybersecurity, and Data Science (₹2,000 offer), career courses (₹9,999 offer), and final year project guidance.",
+    "GENXERAAI delivers domain-themed internships in Generative AI, DevOps, Java Full Stack, Python Full Stack, Embedded Systems, VLSI, Cloud Azure, Cybersecurity, and Data Science (₹1,999 offer), career courses (₹9,999 offer), and final year project guidance.",
   keywords: [
     "GENXERAAI",
     "Generative AI internship Hyderabad",
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     siteName: BRAND.name,
     title: `${BRAND.name} — ${BRAND.tagline}`,
     description:
-      "Domain-themed internships (₹2,000 offer), career courses (₹9,999 offer), and final year project guidance.",
+      "Domain-themed internships (₹1,999 offer), career courses (₹9,999 offer), and final year project guidance.",
     type: "website",
     url: BRAND.domain,
     locale: "en_IN",

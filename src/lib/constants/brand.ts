@@ -55,9 +55,9 @@ export const BRAND = {
 export const APPROVED_PRICING = {
   internship: {
     originalInr: 4000,
-    offerInr: 2000,
+    offerInr: 1999,
     originalFormatted: "₹4,000",
-    offerFormatted: "₹2,000",
+    offerFormatted: "₹1,999",
     discountLabel: "50% OFF",
   },
   course: {

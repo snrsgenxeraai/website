@@ -9,7 +9,7 @@ import React, {
   useState,
 } from "react";
 import { AlertCircle, ArrowUpRight, Info, X } from "lucide-react";
-import { BRAND, buildEnrollWhatsAppUrl } from "@/lib/constants/brand";
+import { APPROVED_PRICING, BRAND, buildEnrollWhatsAppUrl } from "@/lib/constants/brand";
 import { COURSE_PROGRAMS, INTERNSHIP_TRACKS } from "@/lib/constants/programs";
 
 interface EnrollModalContextValue {
@@ -246,14 +246,18 @@ export function EnrollModalProvider({
                 className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-[var(--border-focus)] focus:outline-none"
               >
                 <option value="">Choose a program</option>
-                <optgroup label="Internships (₹2,000 Offer · ₹4,000 Original)">
+                <optgroup
+                  label={`Internships (${APPROVED_PRICING.internship.offerFormatted} Offer · ${APPROVED_PRICING.internship.originalFormatted} Original)`}
+                >
                   {INTERNSHIP_TRACKS.map((track) => (
                     <option key={track.slug} value={track.title}>
                       {track.title} ({track.offerFee})
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Courses (₹9,999 Offer · ₹15,000 Original)">
+                <optgroup
+                  label={`Courses (${APPROVED_PRICING.course.offerFormatted} Offer · ${APPROVED_PRICING.course.originalFormatted} Original)`}
+                >
                   {COURSE_PROGRAMS.map((course) => (
                     <option key={course.slug} value={`${course.title} Course`}>
                       {course.title} Course ({course.offerFee})

@@ -35,7 +35,11 @@ Hyderabad - 502319
 
 ## Mandatory Business Rules
 
-1. **Never change approved company pricing.** Only use pricing explicitly approved by GENXERAAI leadership; never invent discounts, offers, or modified fees.
+1. **Never change approved company pricing.** Only use pricing explicitly approved by GENXERAAI leadership:
+   - **Internships:** `₹4,000` original → `₹1,999` offer (`50% OFF`)
+   - **Courses:** `₹15,000` original → `₹9,999` offer (`33% OFF`)
+   - **Final Year Projects:** No displayed price (use "Contact Our Team" WhatsApp CTA).
+   Never invent discounts, offers, or modified fees.
 2. **Never change contact numbers.** Always display `9392352608` (Ravi Mahesh Babu) and `9392643272` (S. Prasanna Rahul) accurately.
 3. **Never change the company address.** Always preserve the exact address above.
 4. **Never invent AICTE approvals or affiliations.** Do not claim government, university, AICTE, ISO, or corporate partnerships/approvals unless explicitly verified and provided by the user.

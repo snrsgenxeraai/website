@@ -434,6 +434,7 @@ export async function verifyStudentRollNumber(
   // Mode 2: Existing Google Apps Script Web App fallback
   if (isAppsScriptConfigured()) {
     const res = await verifyRollOnlyInSheet(normalizedRoll, {
+      spreadsheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID?.trim() || undefined,
       worksheetName: process.env.GOOGLE_SHEETS_WORKSHEET_NAME?.trim() || "Sheet1",
       rollColumn: process.env.GOOGLE_SHEETS_ROLL_NUMBER_COLUMN?.trim() || "A",
     });

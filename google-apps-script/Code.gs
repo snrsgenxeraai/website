@@ -8,9 +8,14 @@
  *   1. Open Extensions -> Apps Script from the company spreadsheet.
  *   2. Paste this file into Code.gs and save.
  *   3. Project Settings -> Script Properties -> Add:
- *        - API_SECRET      : Strong random secret (min 32 chars), identical to
- *                            server env var GOOGLE_APPS_SCRIPT_SECRET
- *        - SHEET_NAME      : (optional) default "Registrations"
+ *        - API_SECRET        : Strong random secret (min 32 chars), identical to
+ *                              server env var GOOGLE_APPS_SCRIPT_SECRET
+ *        - SPREADSHEET_ID    : Target spreadsheet ID for Student Verification
+ *                              (Internships_Student_Data)
+ *        - VERIFY_SHEET_NAME : Dedicated verification worksheet (default "Sheet1";
+ *                              never overridden by SHEET_NAME)
+ *        - ROLL_COLUMN       : Dedicated roll-number column (default "A")
+ *        - SHEET_NAME        : (optional) registration database tab, default "Registrations"
  *   4. Deploy -> New deployment -> Web app:
  *        - Execute as: Me (s.n.r.s.genxeraai@gmail.com)
  *        - Who has access: Anyone (requests are still strictly authenticated
@@ -349,24 +354,36 @@ function columnLetterToIndex(col) {
 
 function handleVerifyRollOnly(body) {
   const props = PropertiesService.getScriptProperties();
+
+  const spreadsheetId =
+    String(props.getProperty("SPREADSHEET_ID") || "").trim() ||
+    String(body.spreadsheetId || "").trim();
+  if (!spreadsheetId) {
+    return jsonResponse({
+      ok: false,
+      code: "SERVER_MISCONFIGURED",
+      error: "SPREADSHEET_ID script property is not configured.",
+    });
+  }
+
+  // Dedicated verification worksheet & column — never overridden by SHEET_NAME.
   const sheetName =
+    String(props.getProperty("VERIFY_SHEET_NAME") || "").trim() ||
     String(body.worksheetName || "").trim() ||
-    props.getProperty("VERIFY_SHEET_NAME") ||
-    props.getProperty("SHEET_NAME") ||
     "Sheet1";
   const rollColSpec =
+    String(props.getProperty("ROLL_COLUMN") || "").trim() ||
     String(body.rollColumn || "").trim() ||
-    props.getProperty("ROLL_COLUMN") ||
     "A";
   const colIndex = columnLetterToIndex(rollColSpec);
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById(spreadsheetId);
   const sheet = ss.getSheetByName(sheetName);
   if (!sheet) {
     return jsonResponse({
       ok: false,
       code: "SHEET_NOT_FOUND",
-      error: "Configured worksheet tab was not found.",
+      error: "Configured verification worksheet tab was not found.",
     });
   }
 
@@ -387,7 +404,9 @@ function handleVerifyRollOnly(body) {
   // Read strictly from row 2 onward (e.g. Sheet1!A2:A), never mutating the sheet.
   const rollColumn = sheet.getRange(2, colIndex, lastRow - 1, 1).getValues();
   for (let i = 0; i < rollColumn.length; i++) {
-    if (normalizeRoll(rollColumn[i][0]) === rollNorm) {
+    const storedRoll = normalizeRoll(rollColumn[i][0]);
+    if (!storedRoll) continue;
+    if (storedRoll === rollNorm) {
       // Strictly boolean outcome — zero PII returned.
       return jsonResponse({ ok: true, verified: true });
     }

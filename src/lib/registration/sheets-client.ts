@@ -166,11 +166,16 @@ export async function verifyRegistrationInSheet(
 
 export async function verifyRollOnlyInSheet(
   rollNumber: string,
-  options?: { worksheetName?: string; rollColumn?: string }
+  options?: {
+    spreadsheetId?: string;
+    worksheetName?: string;
+    rollColumn?: string;
+  }
 ): Promise<SheetsResult<{ verified: boolean }>> {
   return callAppsScript<{ verified: boolean }>({
     action: "verify_roll",
     rollNumber,
+    spreadsheetId: options?.spreadsheetId,
     worksheetName: options?.worksheetName,
     rollColumn: options?.rollColumn,
   });

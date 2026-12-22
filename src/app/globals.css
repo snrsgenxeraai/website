@@ -224,6 +224,41 @@
   background-color: var(--bg-hover);
 }
 
+/* Branded Demo QR restrained animations (compositor-only, reduced-motion safe) */
+@keyframes qrScanBeam {
+  0%,
+  100% {
+    transform: translateY(4%);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(92%);
+    opacity: 0.85;
+  }
+}
+
+@keyframes qrParticleDrift {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.qr-scan-beam {
+  animation: qrScanBeam 4.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.qr-particle-drift {
+  animation: qrParticleDrift 5.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -234,5 +269,11 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .qr-scan-beam {
+    display: none;
+  }
+  .qr-particle-drift {
+    animation: none;
   }
 }

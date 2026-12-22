@@ -190,7 +190,13 @@ export function VerifyStudentForm() {
               className="h-4 w-4 shrink-0 text-accent-cyan"
               aria-hidden="true"
             />
-            <span>Checked securely against the official spreadsheet.</span>
+            <span>
+              {state.status === "verified" || state.status === "not_verified"
+                ? "Checked securely against the official spreadsheet."
+                : state.status === "unavailable"
+                ? "Official spreadsheet connection is currently unavailable."
+                : "Server-side Google Sheets verification."}
+            </span>
           </p>
 
           <button

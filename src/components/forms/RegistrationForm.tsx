@@ -39,6 +39,7 @@ export function RegistrationForm() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [duplicateInfo, setDuplicateInfo] = useState<{
     id?: string;
     status?: string;
@@ -48,6 +49,7 @@ export function RegistrationForm() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+    setErrorCode(null);
     setDuplicateInfo(null);
     setSubmitting(true);
 
@@ -93,6 +95,7 @@ export function RegistrationForm() {
             status: json.existingStatus,
           });
         }
+        setErrorCode(json.code || null);
         setError(json.error || "Unable to submit registration right now.");
         return;
       }
@@ -128,6 +131,7 @@ export function RegistrationForm() {
 
   const handleOpenDemoPreview = () => {
     setError(null);
+    setErrorCode(null);
     setDuplicateInfo(null);
     const previewContext = createDemoPreviewContext({
       studentName,
@@ -228,11 +232,35 @@ export function RegistrationForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="mx-auto w-full max-w-3xl rounded-2xl border border-[var(--border-default)] bg-surface-1 p-5 sm:p-8"
-    >
+    <div className="mx-auto w-full max-w-3xl space-y-5">
+      {/* Independently accessible Demo QR Payment Preview bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-[rgba(56,189,248,0.28)] bg-[var(--accent-cyan-bg)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-accent-cyan uppercase">
+            DEMO — NO REAL PAYMENT
+          </p>
+          <p className="mt-0.5 text-sm text-ink-secondary">
+            Explore the branded Demo QR payment experience without submitting a
+            registration or connecting Google Sheets.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenDemoPreview}
+          disabled={submitting}
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-surface-1 px-4 text-sm font-medium text-ink-primary transition-colors hover:bg-accent-blue hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Eye className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
+          Preview Demo Payment
+        </button>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="w-full rounded-2xl border border-[var(--border-default)] bg-surface-1 p-5 sm:p-8"
+      >
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <label
@@ -405,6 +433,18 @@ export function RegistrationForm() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <p>{error}</p>
+            {errorCode === "SHEETS_NOT_CONFIGURED" && (
+              <p className="mt-2 text-xs text-ink-secondary">
+                Want to preview the payment UI without backend storage?{" "}
+                <button
+                  type="button"
+                  onClick={handleOpenDemoPreview}
+                  className="font-medium text-accent-cyan underline hover:text-ink-primary"
+                >
+                  Open Preview Demo Payment
+                </button>
+              </p>
+            )}
             {duplicateInfo?.id && (
               <p className="mt-1 text-xs text-ink-secondary">
                 Existing ID:{" "}
@@ -435,33 +475,22 @@ export function RegistrationForm() {
           </span>
         </p>
 
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <button
-            type="button"
-            onClick={handleOpenDemoPreview}
-            disabled={submitting}
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Eye className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
-            Preview Demo Payment
-          </button>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white transition-all hover:bg-accent-blue-hover disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Submitting...
-              </>
-            ) : (
-              "Submit Registration"
-            )}
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white transition-all hover:bg-accent-blue-hover disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Submitting...
+            </>
+          ) : (
+            "Submit Registration"
+          )}
+        </button>
       </div>
     </form>
+    </div>
   );
 }

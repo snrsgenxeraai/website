@@ -51,6 +51,10 @@ export const metadata: Metadata = {
     "Beeramguda Hyderabad tech education",
   ],
   alternates: { canonical: "/" },
+  icons: {
+    icon: "/logos/genxeraai-logo.png",
+    apple: "/logos/genxeraai-logo.png",
+  },
   openGraph: {
     siteName: BRAND.name,
     title: `${BRAND.name} — ${BRAND.tagline}`,

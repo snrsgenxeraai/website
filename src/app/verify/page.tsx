@@ -15,7 +15,7 @@ export default function VerifyPage() {
   return (
     <div id="top" className="min-h-screen bg-canvas text-ink-primary">
       <Navbar />
-      <main className="hero-mesh px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
+      <main className="hero-mesh px-4 pb-28 pt-28 sm:px-6 sm:pb-20 sm:pt-32 lg:px-8">
         <div className="mx-auto max-w-2xl">
           <Link
             href="/"

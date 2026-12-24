@@ -45,6 +45,32 @@ export function HomeMotionScope({ children }: { children: React.ReactNode }) {
             },
           });
         });
+
+        const scopeEl = scopeRef.current;
+        let lastHeight = scopeEl ? scopeEl.getBoundingClientRect().height : 0;
+        let rafId = 0;
+        const observer =
+          scopeEl && typeof ResizeObserver !== "undefined"
+            ? new ResizeObserver((entries) => {
+                const entry = entries[entries.length - 1];
+                const nextHeight = entry
+                  ? entry.contentRect.height
+                  : scopeEl.getBoundingClientRect().height;
+                if (Math.abs(nextHeight - lastHeight) <= 2) return;
+                lastHeight = nextHeight;
+                if (rafId) cancelAnimationFrame(rafId);
+                rafId = requestAnimationFrame(() => {
+                  rafId = 0;
+                  ScrollTrigger.refresh();
+                });
+              })
+            : null;
+        if (scopeEl && observer) observer.observe(scopeEl);
+
+        return () => {
+          if (rafId) cancelAnimationFrame(rafId);
+          observer?.disconnect();
+        };
       });
 
       return () => mm.revert();

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -16,10 +17,16 @@ import { APPROVED_PRICING } from "@/lib/constants/brand";
 import { INTERNSHIP_TRACKS } from "@/lib/constants/programs";
 import { ACADEMIC_YEARS } from "@/lib/registration/validation";
 import { DemoPaymentPanel } from "@/components/payments/DemoPaymentPanel";
+import JellyRadio from "@/components/ui/JellyRadio";
 import {
   createDemoPreviewContext,
   type PaymentRegistrationContext,
 } from "@/lib/payments/demo-payment";
+
+const INTERNSHIP_DOMAIN_ITEMS = INTERNSHIP_TRACKS.map((track) => ({
+  value: track.title,
+  label: track.title.replace(" Internship", ""),
+}));
 
 interface RegisterSuccessState {
   syncStatus: "synced" | "queued" | "demo-preview";
@@ -28,6 +35,11 @@ interface RegisterSuccessState {
 }
 
 export function RegistrationForm() {
+  const searchParams = useSearchParams();
+  const domainParam = searchParams.get("domain")?.trim() ?? "";
+  const matchedDomain =
+    INTERNSHIP_TRACKS.find((track) => track.title === domainParam)?.title ?? "";
+
   const [studentName, setStudentName] = useState("");
   const [rollNumber, setRollNumber] = useState("");
   const [collegeName, setCollegeName] = useState("");
@@ -35,7 +47,13 @@ export function RegistrationForm() {
   const [academicYear, setAcademicYear] = useState("");
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
-  const [internshipDomain, setInternshipDomain] = useState("");
+  const [internshipDomain, setInternshipDomain] = useState(matchedDomain);
+
+  useEffect(() => {
+    if (matchedDomain) {
+      setInternshipDomain(matchedDomain);
+    }
+  }, [matchedDomain]);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -201,7 +219,7 @@ export function RegistrationForm() {
               <button
                 type="button"
                 onClick={() => setSuccess(null)}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
+                className="specular-btn-ghost inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back to Registration Form
@@ -210,14 +228,14 @@ export function RegistrationForm() {
               <>
                 <Link
                   href="/verify"
-                  className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
+                  className="specular-btn-ghost inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary"
                 >
                   Verify Student
                 </Link>
                 <button
                   type="button"
                   onClick={() => setSuccess(null)}
-                  className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-subtle)] px-4 text-sm font-medium text-ink-secondary transition-colors hover:border-[var(--border-default)] hover:text-ink-primary"
+                  className="specular-btn-ghost inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-subtle)] px-4 text-sm font-medium text-ink-secondary hover:text-ink-primary"
                 >
                   Submit Another Registration
                 </button>
@@ -249,7 +267,7 @@ export function RegistrationForm() {
           type="button"
           onClick={handleOpenDemoPreview}
           disabled={submitting}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-surface-1 px-4 text-sm font-medium text-ink-primary transition-colors hover:bg-accent-blue hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="specular-btn-ghost inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Eye className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
           Preview Demo Payment
@@ -403,26 +421,67 @@ export function RegistrationForm() {
       </div>
 
       <div className="mt-5">
-        <label
-          htmlFor="reg-domain"
-          className="mb-1.5 block text-sm font-medium text-ink-primary"
+        <span
+          id="reg-domain-label"
+          className="mb-2 block text-sm font-medium text-ink-primary"
         >
           Internship Domain <span className="text-[var(--status-error)]">*</span>
-        </label>
-        <select
-          id="reg-domain"
+        </span>
+        <JellyRadio
+          items={INTERNSHIP_DOMAIN_ITEMS}
           value={internshipDomain}
-          onChange={(e) => setInternshipDomain(e.target.value)}
+          onChange={(nextValue) => setInternshipDomain(nextValue)}
+          layout="grid"
           required
-          className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
-        >
-          <option value="">Select an internship domain</option>
-          {INTERNSHIP_TRACKS.map((track) => (
-            <option key={track.slug} value={track.title}>
-              {track.title} — {track.offerFee} (Original {track.originalFee})
-            </option>
-          ))}
-        </select>
+          ariaLabelledBy="reg-domain-label"
+          chipColor="var(--bg-input)"
+          activeColor="var(--accent-blue)"
+          textColor="var(--text-primary)"
+          activeTextColor="#ffffff"
+          size="md"
+          gap={8}
+          radius={10}
+          swell={0.05}
+          barge={0}
+          shrink={0.015}
+          jelly={0.75}
+          bounce={0.22}
+          stagger={18}
+        />
+        {(() => {
+          const selectedTrack = INTERNSHIP_TRACKS.find(
+            (t) => t.title === internshipDomain
+          );
+          return (
+            <p
+              aria-live="polite"
+              className="mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-ink-secondary"
+            >
+              {selectedTrack ? (
+                <>
+                  <span className="font-medium text-ink-primary">
+                    Selected: {selectedTrack.title}
+                  </span>
+                  <span className="tabular-nums text-accent-cyan">
+                    {selectedTrack.offerFee}
+                  </span>
+                  <span className="tabular-nums text-ink-muted line-through">
+                    {selectedTrack.originalFee}
+                  </span>
+                  <span className="text-ink-muted">
+                    ({selectedTrack.discountLabel})
+                  </span>
+                </>
+              ) : (
+                <span>
+                  Select one internship track above (
+                  {APPROVED_PRICING.internship.offerFormatted} offer · Original{" "}
+                  {APPROVED_PRICING.internship.originalFormatted}).
+                </span>
+              )}
+            </p>
+          );
+        })()}
       </div>
 
       {error && (
@@ -478,7 +537,7 @@ export function RegistrationForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white transition-all hover:bg-accent-blue-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="specular-btn inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white hover:bg-accent-blue-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? (
             <>

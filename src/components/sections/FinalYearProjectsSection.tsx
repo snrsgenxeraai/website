@@ -82,9 +82,9 @@ export function FinalYearProjectsSection() {
                     aria-pressed={contactIdx === idx}
                     onClick={() => setContactIdx(idx)}
                     className={cn(
-                      "flex min-h-[48px] items-center justify-between rounded-lg border px-4 text-left text-sm transition-colors",
+                      "specular-btn-ghost flex min-h-[48px] items-center justify-between rounded-lg border px-4 text-left text-sm",
                       contactIdx === idx
-                        ? "border-[var(--border-strong)] bg-[var(--accent-cyan-bg)] text-ink-primary"
+                        ? "border-[var(--border-strong)] !bg-[var(--accent-cyan-bg)] text-ink-primary"
                         : "border-[var(--border-subtle)] bg-input-surface text-ink-secondary hover:border-[var(--border-default)]"
                     )}
                   >
@@ -100,7 +100,7 @@ export function FinalYearProjectsSection() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_24px_var(--accent-blue-glow)]"
+                className="specular-btn mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white hover:bg-accent-blue-hover"
               >
                 {FINAL_YEAR_PROJECTS.ctaLabel}
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

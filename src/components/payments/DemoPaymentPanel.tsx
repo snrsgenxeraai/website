@@ -9,7 +9,6 @@ import {
   Info,
   RotateCcw,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import { APPROVED_PRICING, BRAND } from "@/lib/constants/brand";
 import {
@@ -20,6 +19,7 @@ import {
   type PaymentExperienceConfig,
   type PaymentRegistrationContext,
 } from "@/lib/payments/demo-payment";
+import SlideCommit from "@/components/ui/SlideCommit";
 import { DemoPaymentBackdrop } from "./DemoPaymentBackdrop";
 import { DemoQrGraphic } from "./DemoQrGraphic";
 import { cn } from "@/lib/utils";
@@ -257,14 +257,36 @@ export function DemoPaymentPanel({
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setDemoState("demo_submitted")}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-sm font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_24px_var(--accent-blue-glow)] sm:text-base"
-                >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Simulate Demo Payment Submission
-                </button>
+                <div className="space-y-2">
+                  <SlideCommit
+                    label="Slide to preview demo"
+                    doneLabel="Demo previewed"
+                    errorLabel="Preview cancelled"
+                    onConfirm={() => setDemoState("demo_submitted")}
+                    trackColor="var(--bg-surface-2)"
+                    handleColor="var(--accent-blue)"
+                    onHandleColor="#ffffff"
+                    successColor="var(--status-info)"
+                    onSuccessColor="var(--text-inverse)"
+                    dangerColor="var(--status-error)"
+                    onErrorColor="var(--text-inverse)"
+                    width={340}
+                    height={52}
+                    radius={26}
+                    holdMs={0}
+                  />
+                  <p className="text-[11px] text-ink-muted">
+                    Drag the handle across, or focus and press{" "}
+                    <kbd className="rounded border border-[var(--border-default)] px-1 py-0.5 font-mono text-[10px]">
+                      End
+                    </kbd>{" "}
+                    /{" "}
+                    <kbd className="rounded border border-[var(--border-default)] px-1 py-0.5 font-mono text-[10px]">
+                      →
+                    </kbd>
+                    .
+                  </p>
+                </div>
               </div>
             ) : (
               <div role="status" aria-live="polite" className="space-y-4">
@@ -294,7 +316,7 @@ export function DemoPaymentPanel({
                 <button
                   type="button"
                   onClick={() => setDemoState("awaiting_demo")}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:border-[var(--border-strong)] hover:text-ink-primary"
+                  className="specular-btn-ghost inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset Demo Simulation
@@ -333,9 +355,9 @@ export function DemoPaymentPanel({
                     aria-pressed={contactIdx === idx}
                     onClick={() => setContactIdx(idx)}
                     className={cn(
-                      "flex min-h-[44px] items-center justify-between gap-2 rounded-lg border px-3.5 text-left text-xs transition-colors",
+                      "specular-btn-ghost flex min-h-[44px] items-center justify-between gap-2 rounded-lg border px-3.5 text-left text-xs",
                       contactIdx === idx
-                        ? "border-[var(--border-strong)] bg-[var(--accent-cyan-bg)] text-ink-primary"
+                        ? "border-[var(--border-strong)] !bg-[var(--accent-cyan-bg)] text-ink-primary"
                         : "border-[var(--border-subtle)] bg-input-surface text-ink-secondary hover:border-[var(--border-default)]"
                     )}
                   >
@@ -364,7 +386,7 @@ export function DemoPaymentPanel({
               href={whatsAppHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-cyan-bg)] px-5 text-sm font-medium text-accent-cyan transition-colors hover:bg-accent-blue hover:text-white"
+              className="specular-btn mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-sm font-medium text-white hover:bg-accent-blue-hover"
             >
               Open WhatsApp Handoff (Manual Send)
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

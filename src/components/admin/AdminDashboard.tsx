@@ -256,7 +256,7 @@ export function AdminDashboard() {
 
   if (!authenticated) {
     return (
-      <div className="mx-auto max-w-md rounded-2xl border border-[var(--border-default)] bg-surface-1 p-6 sm:p-8">
+      <div className="themed-card mx-auto max-w-md rounded-2xl p-6 sm:p-8">
         <div className="flex items-center gap-2.5 text-accent-cyan">
           <Lock className="h-5 w-5" aria-hidden="true" />
           <span className="font-mono text-xs font-medium uppercase tracking-[0.08em]">
@@ -332,7 +332,7 @@ export function AdminDashboard() {
           <button
             type="submit"
             disabled={loginBusy}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white transition-colors hover:bg-accent-blue-hover disabled:opacity-60"
+            className="specular-btn inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white hover:bg-accent-blue-hover disabled:opacity-60"
           >
             {loginBusy && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -347,7 +347,7 @@ export function AdminDashboard() {
   return (
     <div className="space-y-8">
       {/* Admin Top Bar */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-surface-1 p-5 sm:flex-row sm:items-center">
+      <div className="themed-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs text-ink-muted">Signed in as</p>
           <p className="font-mono text-sm font-medium text-ink-primary">
@@ -368,7 +368,7 @@ export function AdminDashboard() {
             type="button"
             onClick={loadRegistrations}
             disabled={dataLoading}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2 disabled:opacity-60"
+            className="specular-btn-ghost inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-sm font-medium text-ink-primary disabled:opacity-60"
           >
             <RefreshCw
               className={`h-4 w-4 ${dataLoading ? "animate-spin" : ""}`}
@@ -378,14 +378,14 @@ export function AdminDashboard() {
           </button>
           <a
             href="/api/admin/export?format=csv"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
+            className="specular-btn-ghost inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-sm font-medium text-ink-primary"
           >
             <Download className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
             Export CSV
           </a>
           <a
             href="/api/admin/export?format=xlsx"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-accent-blue px-3.5 text-sm font-medium text-white transition-colors hover:bg-accent-blue-hover"
+            className="specular-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-accent-blue px-3.5 text-sm font-medium text-white hover:bg-accent-blue-hover"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             Export Excel
@@ -393,7 +393,7 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3.5 text-sm font-medium text-ink-secondary transition-colors hover:border-[var(--border-default)] hover:text-ink-primary"
+            className="specular-btn-ghost inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3.5 text-sm font-medium text-ink-secondary hover:text-ink-primary"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Sign Out
@@ -424,25 +424,25 @@ export function AdminDashboard() {
       {/* KPI Summary Cards */}
       {summary && (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-surface-1 p-5 tabular-nums">
+          <div className="themed-card rounded-xl p-5 tabular-nums">
             <p className="text-xs text-ink-muted">Total Registrations</p>
             <p className="mt-2 font-display text-3xl font-semibold text-ink-primary">
               {summary.total}
             </p>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-surface-1 p-5 tabular-nums">
+          <div className="themed-card rounded-xl p-5 tabular-nums">
             <p className="text-xs text-ink-muted">Pending Approval</p>
             <p className="mt-2 font-display text-3xl font-semibold text-[var(--status-warning)]">
               {summary.pending}
             </p>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-surface-1 p-5 tabular-nums">
+          <div className="themed-card rounded-xl p-5 tabular-nums">
             <p className="text-xs text-ink-muted">Approved / Registered</p>
             <p className="mt-2 font-display text-3xl font-semibold text-[var(--status-success)]">
               {summary.approved}
             </p>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-surface-1 p-5 tabular-nums">
+          <div className="themed-card rounded-xl p-5 tabular-nums">
             <p className="text-xs text-ink-muted">Paid</p>
             <p className="mt-2 font-display text-3xl font-semibold text-accent-cyan">
               {summary.paid}
@@ -454,7 +454,7 @@ export function AdminDashboard() {
       {/* College-wise & Domain-wise Breakdowns */}
       {summary && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-surface-1 p-5">
+          <div className="themed-card rounded-xl p-5">
             <h3 className="font-display text-base font-semibold text-ink-primary">
               College-Wise Student Counts
             </h3>
@@ -479,7 +479,7 @@ export function AdminDashboard() {
             )}
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-surface-1 p-5">
+          <div className="themed-card rounded-xl p-5">
             <h3 className="font-display text-base font-semibold text-ink-primary">
               Domain-Wise Registration Counts
             </h3>
@@ -674,7 +674,7 @@ export function AdminDashboard() {
                         <button
                           type="button"
                           onClick={() => setSelected(rec)}
-                          className="rounded-md border border-[var(--border-default)] px-2.5 py-1 text-xs font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
+                          className="specular-btn-ghost rounded-md border border-[var(--border-default)] px-2.5 py-1 text-xs font-medium text-ink-primary"
                         >
                           Details
                         </button>
@@ -716,7 +716,7 @@ export function AdminDashboard() {
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label="Close registration details"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-default)] text-ink-secondary hover:text-ink-primary"
+                className="specular-btn-ghost inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-default)] text-ink-secondary hover:text-ink-primary"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

@@ -68,6 +68,22 @@
 
   --card-shadow: none;
   --card-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  /* Specular / Glass Reflection Tokens */
+  --specular-edge: rgba(103, 232, 249, 0.42);
+  --specular-corner: rgba(34, 211, 238, 0.28);
+  --specular-rim-soft: rgba(148, 179, 255, 0.14);
+  --specular-sheen: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.18) 48%,
+    rgba(103, 232, 249, 0.12) 56%,
+    transparent 80%
+  );
+  --specular-btn-hairline: rgba(255, 255, 255, 0.28);
+  --specular-btn-glow: 0 8px 24px -8px rgba(37, 99, 235, 0.55), 0 0 0 1px rgba(103, 232, 249, 0.22);
+  --specular-ghost-bg: rgba(11, 16, 27, 0.56);
+  --specular-ghost-hover-bg: rgba(34, 211, 238, 0.08);
 }
 
 [data-theme="light"] {
@@ -131,6 +147,22 @@
 
   --card-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   --card-shadow-hover: 0 12px 28px rgba(15, 23, 42, 0.09);
+
+  /* Specular / Glass Reflection Tokens (light-surface tuned) */
+  --specular-edge: rgba(2, 132, 199, 0.36);
+  --specular-corner: rgba(29, 78, 216, 0.22);
+  --specular-rim-soft: rgba(15, 23, 42, 0.08);
+  --specular-sheen: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 48%,
+    rgba(56, 189, 248, 0.16) 56%,
+    transparent 80%
+  );
+  --specular-btn-hairline: rgba(255, 255, 255, 0.38);
+  --specular-btn-glow: 0 10px 24px -10px rgba(29, 78, 216, 0.42), 0 0 0 1px rgba(2, 132, 199, 0.28);
+  --specular-ghost-bg: rgba(255, 255, 255, 0.78);
+  --specular-ghost-hover-bg: rgba(2, 132, 199, 0.07);
 }
 
 @theme inline {
@@ -205,6 +237,7 @@
 }
 
 .themed-card {
+  position: relative;
   background-color: var(--bg-surface-1);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--card-shadow);
@@ -215,9 +248,118 @@
     box-shadow 220ms ease;
 }
 
-.themed-card:hover {
+.themed-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    var(--specular-edge) 0%,
+    var(--specular-rim-soft) 28%,
+    transparent 50%,
+    var(--specular-rim-soft) 74%,
+    var(--specular-corner) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+.themed-card:hover,
+.themed-card:focus-within {
   border-color: var(--border-strong);
   box-shadow: var(--card-shadow-hover);
+}
+
+.themed-card:hover::before,
+.themed-card:focus-within::before {
+  opacity: 1;
+}
+
+/* Reusable CSS specular/glass-reflection button utilities */
+.specular-btn,
+.specular-btn-ghost {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.specular-btn {
+  box-shadow:
+    inset 0 1px 0 var(--specular-btn-hairline),
+    0 4px 14px -6px rgba(2, 4, 8, 0.35);
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.specular-btn-ghost {
+  background-color: var(--specular-ghost-bg);
+  box-shadow: inset 0 1px 0 var(--specular-rim-soft);
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.specular-btn::after,
+.specular-btn-ghost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--specular-sheen);
+  transform: translateX(-120%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.specular-btn:hover:not(:disabled):not([aria-disabled="true"]),
+.specular-btn:focus-visible {
+  box-shadow:
+    inset 0 1px 0 var(--specular-btn-hairline),
+    var(--specular-btn-glow);
+}
+
+.specular-btn-ghost:hover:not(:disabled):not([aria-disabled="true"]),
+.specular-btn-ghost:focus-visible {
+  border-color: var(--border-strong);
+  background-color: var(--specular-ghost-hover-bg);
+  box-shadow: inset 0 1px 0 var(--specular-edge);
+}
+
+.specular-btn:hover:not(:disabled):not([aria-disabled="true"])::after,
+.specular-btn:focus-visible::after,
+.specular-btn-ghost:hover:not(:disabled):not([aria-disabled="true"])::after,
+.specular-btn-ghost:focus-visible::after {
+  transform: translateX(120%);
+  opacity: 1;
+}
+
+.specular-btn:active:not(:disabled):not([aria-disabled="true"]),
+.specular-btn-ghost:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.985);
+}
+
+.specular-btn:focus-visible,
+.specular-btn-ghost:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .hover-tint:hover {
@@ -275,5 +417,16 @@
   }
   .qr-particle-drift {
     animation: none;
+  }
+  .specular-btn::after,
+  .specular-btn-ghost::after {
+    display: none;
+  }
+  .specular-btn:active:not(:disabled):not([aria-disabled="true"]),
+  .specular-btn-ghost:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+  .themed-card::before {
+    transition: none;
   }
 }

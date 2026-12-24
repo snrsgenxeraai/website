@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
+import CallChip, { type CallChipStatus } from "@/components/ui/CallChip";
 
 type VerifyState =
   | { status: "idle" }
@@ -128,6 +129,49 @@ export function VerifyStudentForm() {
 
   const isChecking = state.status === "checking";
 
+  const chipConfig: {
+    status: CallChipStatus;
+    name: string;
+    argument: string;
+    onRetry?: () => void;
+    retryLabel?: string;
+  } =
+    state.status === "checking"
+      ? {
+          status: "running",
+          name: "Checking",
+          argument: lastNormalizedRoll ?? "Roll number",
+        }
+      : state.status === "verified"
+      ? {
+          status: "done",
+          name: "Verified",
+          argument: lastNormalizedRoll ?? "Record matched",
+        }
+      : state.status === "not_verified"
+      ? {
+          status: "error",
+          name: "Record not found",
+          argument: lastNormalizedRoll ?? "No matching roll number",
+        }
+      : state.status === "unavailable"
+      ? {
+          status: "error",
+          name: "Verification unavailable",
+          argument: lastNormalizedRoll ? "Tap to retry check" : "Service unreachable",
+          onRetry: lastNormalizedRoll
+            ? () => {
+                void runVerification(lastNormalizedRoll, true);
+              }
+            : undefined,
+          retryLabel: "Retry student verification",
+        }
+      : {
+          status: "idle",
+          name: "Verification",
+          argument: "Ready to check",
+        };
+
   return (
     <div className="space-y-6">
       <form
@@ -202,7 +246,7 @@ export function VerifyStudentForm() {
           <button
             type="submit"
             disabled={isChecking}
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_24px_var(--accent-blue-glow)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="specular-btn inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white hover:bg-accent-blue-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isChecking ? (
               <>
@@ -225,6 +269,21 @@ export function VerifyStudentForm() {
         aria-live="polite"
         className="rounded-2xl border border-[var(--border-default)] bg-surface-1 p-6 sm:p-7"
       >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
+          <span className="font-mono text-xs font-medium text-ink-muted uppercase">
+            Verification Status
+          </span>
+          <CallChip
+            icon="search"
+            status={chipConfig.status}
+            name={chipConfig.name}
+            argument={chipConfig.argument}
+            showTimer={false}
+            onRetry={chipConfig.onRetry}
+            retryLabel={chipConfig.retryLabel}
+          />
+        </div>
+
         {state.status === "idle" && (
           <div className="flex items-start gap-3.5">
             <ShieldCheck
@@ -299,7 +358,7 @@ export function VerifyStudentForm() {
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex h-9 items-center rounded-lg border border-[var(--border-default)] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:border-[var(--border-strong)] hover:text-ink-primary"
+                className="specular-btn-ghost inline-flex h-9 items-center rounded-lg border border-[var(--border-default)] px-3.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
               >
                 Verify Another Roll Number
               </button>
@@ -334,7 +393,7 @@ export function VerifyStudentForm() {
               <button
                 type="button"
                 onClick={handleRefresh}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-xs font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
+                className="specular-btn-ghost inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-xs font-medium text-ink-primary"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 Refresh &amp; Re-check
@@ -342,7 +401,7 @@ export function VerifyStudentForm() {
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex h-9 items-center rounded-lg border border-[var(--border-subtle)] px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:border-[var(--border-default)] hover:text-ink-primary"
+                className="specular-btn-ghost inline-flex h-9 items-center rounded-lg border border-[var(--border-subtle)] px-3.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
               >
                 Clear
               </button>
@@ -376,7 +435,7 @@ export function VerifyStudentForm() {
                 <button
                   type="button"
                   onClick={() => runVerification(lastNormalizedRoll, true)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-xs font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
+                  className="specular-btn-ghost inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3.5 text-xs font-medium text-ink-primary"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   Try Again

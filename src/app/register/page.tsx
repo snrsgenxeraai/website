@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -47,7 +48,15 @@ export default function RegisterPage() {
           </div>
 
           <div className="mt-8">
-            <RegistrationForm />
+            <Suspense
+              fallback={
+                <div className="themed-card mx-auto w-full max-w-3xl rounded-2xl p-6 text-sm text-ink-secondary sm:p-8">
+                  Loading registration form...
+                </div>
+              }
+            >
+              <RegistrationForm />
+            </Suspense>
           </div>
         </div>
       </main>

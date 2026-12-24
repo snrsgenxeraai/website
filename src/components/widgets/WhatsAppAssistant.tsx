@@ -99,9 +99,9 @@ export function WhatsAppAssistant() {
                   onClick={() => setContactIdx(idx)}
                   aria-pressed={contactIdx === idx}
                   className={cn(
-                    "rounded-lg border px-2.5 py-2 text-left text-[11px] transition-colors",
+                    "specular-btn-ghost rounded-lg border px-2.5 py-2 text-left text-[11px]",
                     contactIdx === idx
-                      ? "border-[var(--border-strong)] bg-[var(--accent-cyan-bg)] text-ink-primary"
+                      ? "border-[var(--border-strong)] !bg-[var(--accent-cyan-bg)] text-ink-primary"
                       : "border-[var(--border-subtle)] bg-input-surface text-ink-secondary hover:border-[var(--border-default)]"
                   )}
                 >
@@ -157,7 +157,7 @@ export function WhatsAppAssistant() {
             ? "Close WhatsApp redirect assistant"
             : "Open WhatsApp redirect assistant"
         }
-        className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#16a34a] text-white shadow-lg transition-transform duration-200 hover:scale-105 hover:bg-[#15803d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+        className="specular-btn inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#16a34a] text-white hover:scale-105 hover:bg-[#15803d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
       >
         {open ? (
           <X className="h-6 w-6" aria-hidden="true" />

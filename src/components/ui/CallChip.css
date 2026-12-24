@@ -1,0 +1,221 @@
+.call-chip {
+  --cc-size: 34px;
+  --cc-font: 13px;
+  --cc-pad: 12px;
+  --cc-gap: 7px;
+  --cc-radius: 10px;
+  --cc-color: var(--text-primary, currentColor);
+  --cc-surface: var(--bg-surface-2, #1c1c1e);
+  --cc-progress: var(--accent-cyan, currentColor);
+  --cc-progress-pct: 14%;
+  --cc-done: var(--status-success, #22c55e);
+  --cc-error: var(--status-error, #ef4444);
+  --cc-wash-pct: 14%;
+  --cc-expected: 2500ms;
+  --cc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cc-gap);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--cc-size);
+  padding: 0 var(--cc-pad) 0 4px;
+  border-radius: var(--cc-radius);
+  overflow: hidden;
+  background: var(--cc-surface);
+  color: var(--cc-color);
+  box-shadow:
+    inset 0 0 0 1px var(--border-default, color-mix(in srgb, var(--cc-color) 10%, transparent)),
+    0 1px 2px rgb(0 0 0 / 8%);
+  font-size: var(--cc-font);
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 160ms var(--cc-ease-out);
+}
+
+.call-chip[data-pressed] {
+  transform: scale(0.97);
+}
+
+.call-chip__fill {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.call-chip[data-status='running'] .call-chip__fill {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--cc-progress) var(--cc-progress-pct), transparent) 50%,
+    transparent 100%
+  );
+  background-size: 55% 100%;
+  background-repeat: no-repeat;
+  animation: call-chip-indeterminate 1.25s ease-in-out infinite;
+}
+
+@keyframes call-chip-indeterminate {
+  0% {
+    background-position: -65% 0;
+  }
+  100% {
+    background-position: 165% 0;
+  }
+}
+
+.call-chip[data-status='done'] .call-chip__fill {
+  background: color-mix(in srgb, var(--cc-done) var(--cc-wash-pct), transparent);
+  clip-path: inset(100% 0 0 0);
+  transition:
+    background-color 120ms ease,
+    clip-path 400ms var(--cc-ease-out) 120ms;
+}
+
+.call-chip[data-status='error'] .call-chip__fill {
+  background: color-mix(in srgb, var(--cc-error) var(--cc-wash-pct), transparent);
+  transition: background-color 200ms ease;
+}
+
+.call-chip:not([data-mounted]) .call-chip__fill,
+.call-chip:not([data-mounted]) .call-chip__glyph {
+  transition: none !important;
+}
+
+.call-chip__slot {
+  border-radius: max(2px, calc(var(--cc-radius) - 4px));
+  background: color-mix(in srgb, var(--cc-color) 7%, transparent);
+  position: relative;
+  flex: none;
+  width: calc(var(--cc-size) - 8px);
+  height: calc(var(--cc-size) - 8px);
+  overflow: hidden;
+}
+
+.call-chip__glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translateY(70%);
+  filter: blur(3px);
+}
+
+.call-chip__glyph[data-state='in'] {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+  transition:
+    opacity 240ms var(--cc-ease-out),
+    transform 240ms var(--cc-ease-out),
+    filter 240ms var(--cc-ease-out);
+}
+
+.call-chip__glyph[data-state='out'] {
+  transform: translateY(-70%);
+  transition:
+    opacity 160ms var(--cc-ease-out),
+    transform 160ms var(--cc-ease-out),
+    filter 160ms var(--cc-ease-out);
+}
+
+.call-chip[data-status='done'] .call-chip__glyph[data-state='in'] {
+  color: var(--cc-done);
+}
+
+.call-chip[data-status='error'] .call-chip__glyph[data-state='in'] {
+  color: var(--cc-error);
+}
+
+.call-chip__name,
+.call-chip__arg,
+.call-chip__timer {
+  position: relative;
+}
+
+.call-chip__name {
+  flex: none;
+  font-weight: 500;
+}
+
+.call-chip__arg {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.78;
+}
+
+.call-chip__timer {
+  flex: none;
+  min-width: 7ch;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  opacity: 0.65;
+}
+
+.call-chip__retry {
+  position: absolute;
+  inset: 0;
+  transition: background-color 150ms ease;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cc-radius);
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.call-chip__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.call-chip__retry:focus-visible {
+  outline: 2px solid var(--border-focus, color-mix(in srgb, var(--cc-color) 45%, transparent));
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .call-chip__retry:hover {
+    background: color-mix(in srgb, var(--cc-error) 7%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-chip[data-status='running'] .call-chip__fill {
+    animation: none;
+    background: color-mix(in srgb, var(--cc-progress) var(--cc-progress-pct), transparent);
+  }
+
+  .call-chip[data-status='done'] .call-chip__fill {
+    clip-path: inset(0 0 0 0);
+    transition: background-color 120ms ease;
+  }
+
+  .call-chip__glyph {
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .call-chip[data-pressed] {
+    transform: none;
+  }
+}

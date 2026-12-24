@@ -16,6 +16,7 @@ import { CoursesSection } from "@/components/sections/CoursesSection";
 import { FinalYearProjectsSection } from "@/components/sections/FinalYearProjectsSection";
 import { APPROVED_PRICING } from "@/lib/constants/brand";
 import { PLATFORM_PILLARS } from "@/lib/constants/programs";
+import SpecularButton from "@/components/ui/SpecularButton";
 
 export default function HomePage() {
   return (
@@ -62,16 +63,31 @@ export default function HomePage() {
                   data-hero-animate
                   className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
                 >
-                  <a
+                  <SpecularButton
                     href="#internships"
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_28px_var(--accent-blue-glow)]"
+                    size="md"
+                    radius={10}
+                    tint="var(--accent-blue)"
+                    tintOpacity={0.94}
+                    textColor="#ffffff"
+                    lineColor="var(--accent-cyan)"
+                    baseColor="var(--accent-blue-hover)"
+                    intensity={1}
+                    idleIntensity={0.45}
+                    shineSize={12}
+                    shineFade={36}
+                    thickness={1.4}
+                    glow={0.9}
+                    followMouse
+                    proximity={220}
+                    className="h-12 px-6 text-base font-medium hover:bg-[var(--accent-blue-hover)]"
                   >
                     Explore Internships
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
+                  </SpecularButton>
                   <a
                     href="#courses"
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-glass)] px-6 text-base font-medium text-ink-primary backdrop-blur-sm transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--accent-cyan-bg)]"
+                    className="specular-btn-ghost inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border-default)] px-6 text-base font-medium text-ink-primary backdrop-blur-sm"
                   >
                     View Career Courses
                   </a>
@@ -166,7 +182,7 @@ export default function HomePage() {
                   </p>
                   <a
                     href="#internships"
-                    className="mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-4 text-sm font-medium text-white transition-colors hover:bg-accent-blue-hover"
+                    className="specular-btn mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-4 text-sm font-medium text-white hover:bg-accent-blue-hover"
                   >
                     Explore 12 Tracks
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -202,7 +218,7 @@ export default function HomePage() {
                   </p>
                   <a
                     href="#courses"
-                    className="mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
+                    className="specular-btn-ghost mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary"
                   >
                     Explore Courses
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -236,7 +252,7 @@ export default function HomePage() {
                   </p>
                   <a
                     href="#final-year-projects"
-                    className="mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
+                    className="specular-btn-ghost mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary"
                   >
                     Contact Our Team
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />

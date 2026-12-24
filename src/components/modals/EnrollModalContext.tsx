@@ -147,7 +147,7 @@ export function EnrollModalProvider({
               type="button"
               onClick={closeEnrollModal}
               aria-label="Close enrollment form"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] text-ink-secondary transition-colors hover:border-[var(--border-strong)] hover:text-ink-primary"
+              className="specular-btn-ghost inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] text-ink-secondary hover:text-ink-primary"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -324,7 +324,7 @@ export function EnrollModalProvider({
 
             <button
               type="submit"
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_24px_var(--accent-blue-glow)]"
+              className="specular-btn inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white hover:bg-accent-blue-hover"
             >
               Continue on WhatsApp
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

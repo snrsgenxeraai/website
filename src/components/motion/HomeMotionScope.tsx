@@ -40,8 +40,9 @@ export function HomeMotionScope({ children }: { children: React.ReactNode }) {
             clearProps: "transform,opacity",
             scrollTrigger: {
               trigger: el,
-              start: "top 86%",
+              start: "top 96%",
               once: true,
+              fastScrollEnd: true,
             },
           });
         });

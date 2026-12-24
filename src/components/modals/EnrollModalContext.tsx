@@ -8,14 +8,24 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { AlertCircle, ArrowUpRight, Info, X } from "lucide-react";
-import { APPROVED_PRICING, BRAND, buildEnrollWhatsAppUrl } from "@/lib/constants/brand";
+import {
+  AlertCircle,
+  AlertTriangle,
+  Loader2,
+  ShieldCheck,
+  X,
+  XCircle,
+} from "lucide-react";
+import { APPROVED_PRICING } from "@/lib/constants/brand";
 import { COURSE_PROGRAMS, INTERNSHIP_TRACKS } from "@/lib/constants/programs";
+import { PaymentStep } from "@/components/payment/PaymentStep";
 
 interface EnrollModalContextValue {
   openEnrollModal: (preselectedProgram?: string) => void;
   closeEnrollModal: () => void;
 }
+
+type EnrollStep = "details" | "payment";
 
 const EnrollModalContext = createContext<EnrollModalContextValue | null>(null);
 
@@ -25,6 +35,18 @@ export function useEnrollModal() {
     throw new Error("useEnrollModal must be used inside EnrollModalProvider");
   }
   return ctx;
+}
+
+const COURSE_TITLES = new Set(
+  COURSE_PROGRAMS.map((course) => `${course.title} Course`)
+);
+
+function getProgramKind(programName: string): "internship" | "course" {
+  if (COURSE_TITLES.has(programName)) return "course";
+  const isCourse = COURSE_PROGRAMS.some(
+    (c) => c.title.toLowerCase() === programName.trim().toLowerCase()
+  );
+  return isCourse ? "course" : "internship";
 }
 
 export function EnrollModalProvider({
@@ -40,21 +62,39 @@ export function EnrollModalProvider({
   const [rollNumber, setRollNumber] = useState("");
   const [collegeName, setCollegeName] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
-  const [contactIdx, setContactIdx] = useState(0);
+
+  const [step, setStep] = useState<EnrollStep>("details");
+  const [verifiedRoll, setVerifiedRoll] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [handoffNotice, setHandoffNotice] = useState<string | null>(null);
+  const [verifyFailureKind, setVerifyFailureKind] = useState<
+    "not_verified" | "unavailable" | null
+  >(null);
+
+  const resetVerification = useCallback(() => {
+    setStep("details");
+    setVerifiedRoll(null);
+    setVerifyFailureKind(null);
+    setError(null);
+  }, []);
 
   const openEnrollModal = useCallback((preselectedProgram?: string) => {
     setSelectedProgram(preselectedProgram || "");
+    setStep("details");
+    setVerifiedRoll(null);
+    setVerifying(false);
     setError(null);
-    setHandoffNotice(null);
+    setVerifyFailureKind(null);
     setIsOpen(true);
   }, []);
 
   const closeEnrollModal = useCallback(() => {
     setIsOpen(false);
+    setStep("details");
+    setVerifiedRoll(null);
+    setVerifying(false);
     setError(null);
-    setHandoffNotice(null);
+    setVerifyFailureKind(null);
   }, []);
 
   useEffect(() => {
@@ -67,13 +107,13 @@ export function EnrollModalProvider({
     }
   }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    setHandoffNotice(null);
+    setVerifyFailureKind(null);
 
     const name = fullName.trim();
-    const roll = rollNumber.trim().toUpperCase();
+    const normalizedRoll = rollNumber.trim().replace(/\s+/g, "").toUpperCase();
     const college = collegeName.trim();
     const program = selectedProgram.trim();
     const mobile = mobileNumber.replace(/[\s-]/g, "");
@@ -82,7 +122,7 @@ export function EnrollModalProvider({
       setError("Please enter your full name (minimum 2 characters).");
       return;
     }
-    if (!/^[A-Z0-9][A-Z0-9/_-]{2,31}$/.test(roll.replace(/\s+/g, ""))) {
+    if (!/^[A-Z0-9][A-Z0-9/_-]{2,31}$/.test(normalizedRoll)) {
       setError("Please enter a valid roll number (3–32 letters or digits).");
       return;
     }
@@ -99,22 +139,59 @@ export function EnrollModalProvider({
       return;
     }
 
-    const cleanMobile = mobile.replace(/^\+?91/, "");
-    const targetContact = BRAND.contacts[contactIdx] ?? BRAND.contacts[0];
-    const url = buildEnrollWhatsAppUrl(contactIdx, {
-      fullName: name,
-      rollNumber: roll.replace(/\s+/g, ""),
-      collegeName: college,
-      programName: program,
-      mobileNumber: cleanMobile,
-    });
+    // Stage 1 -> Verify against the live server-side Google Sheets API before showing payment.
+    setVerifying(true);
+    try {
+      const res = await fetch("/api/verify-student", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rollNumber: normalizedRoll }),
+      });
 
-    // Zero console logging or URL storage of student details
-    window.open(url, "_blank", "noopener,noreferrer");
-    setHandoffNotice(
-      `WhatsApp opened for ${targetContact.name} (${targetContact.display}). Please review the pre-filled message and press Send inside WhatsApp to complete your enquiry.`
-    );
+      const json = (await res.json()) as {
+        ok?: boolean;
+        verified?: boolean;
+        error?: string;
+      };
+
+      if (res.status === 400) {
+        setError(json.error || "Please enter a valid college roll number.");
+        return;
+      }
+
+      // Never show payment or declare student unverified on technical/service failures.
+      if (!res.ok || !json.ok) {
+        setVerifyFailureKind("unavailable");
+        setError(
+          json.error ||
+            "Verification service is temporarily unavailable. Please try again shortly."
+        );
+        return;
+      }
+
+      if (!json.verified) {
+        setVerifyFailureKind("not_verified");
+        setError(
+          "Student Not Verified. Please check your college roll number or contact the GENXERAAI team if you have already registered."
+        );
+        return;
+      }
+
+      // Verification succeeded — unlock payment stage and scroll modal to top.
+      setVerifiedRoll(normalizedRoll);
+      setStep("payment");
+      dialogRef.current?.scrollTo({ top: 0 });
+    } catch {
+      setVerifyFailureKind("unavailable");
+      setError(
+        "Unable to reach the verification service right now. Please check your connection and try again."
+      );
+    } finally {
+      setVerifying(false);
+    }
   };
+
+  const canShowPayment = step === "payment" && Boolean(verifiedRoll);
 
   return (
     <EnrollModalContext.Provider value={{ openEnrollModal, closeEnrollModal }}>
@@ -132,15 +209,19 @@ export function EnrollModalProvider({
         <div className="p-6 sm:p-7">
           <div className="flex items-start justify-between gap-4">
             <div>
+              <p className="font-mono text-[11px] font-medium tracking-[0.08em] text-accent-cyan uppercase">
+                {canShowPayment ? "Step 2 of 2 · Payment" : "Step 1 of 2 · Verify Student"}
+              </p>
               <h2
                 id="enroll-modal-title"
-                className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary"
+                className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary"
               >
-                Enroll Now
+                {canShowPayment ? "Registration Payment" : "Enroll Now"}
               </h2>
               <p className="mt-1 text-sm text-ink-secondary">
-                Fill in your details below to open a pre-filled WhatsApp message
-                with our admissions team.
+                {canShowPayment
+                  ? "Scan the PhonePe QR code and submit your receipt screenshot on WhatsApp for manual confirmation."
+                  : "Enter your details and verify your college roll number before proceeding to payment."}
               </p>
             </div>
             <button
@@ -153,190 +234,225 @@ export function EnrollModalProvider({
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="enroll-modal-fullname"
-                className="mb-1.5 block text-sm font-medium text-ink-primary"
-              >
-                Full Name <span className="text-[var(--status-error)]">*</span>
-              </label>
-              <input
-                id="enroll-modal-fullname"
-                type="text"
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Enter your full name"
-                required
-                className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
+          <div className="mt-6">
+            {canShowPayment && verifiedRoll ? (
+              <PaymentStep
+                selectedProgram={selectedProgram}
+                programKind={getProgramKind(selectedProgram)}
+                verifiedRollNumber={verifiedRoll}
+                onEditDetails={resetVerification}
               />
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="enroll-modal-roll"
-                  className="mb-1.5 block text-sm font-medium text-ink-primary"
-                >
-                  Roll Number <span className="text-[var(--status-error)]">*</span>
-                </label>
-                <input
-                  id="enroll-modal-roll"
-                  type="text"
-                  value={rollNumber}
-                  onChange={(e) => setRollNumber(e.target.value.toUpperCase())}
-                  placeholder="e.g. 22B81A0501"
-                  required
-                  className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 font-mono text-base uppercase text-ink-primary placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="enroll-modal-mobile"
-                  className="mb-1.5 block text-sm font-medium text-ink-primary"
-                >
-                  Mobile Number <span className="text-[var(--status-error)]">*</span>
-                </label>
-                <input
-                  id="enroll-modal-mobile"
-                  type="tel"
-                  autoComplete="tel"
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value)}
-                  placeholder="10-digit Indian number"
-                  required
-                  className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="enroll-modal-college"
-                className="mb-1.5 block text-sm font-medium text-ink-primary"
-              >
-                College Name <span className="text-[var(--status-error)]">*</span>
-              </label>
-              <input
-                id="enroll-modal-college"
-                type="text"
-                autoComplete="organization"
-                value={collegeName}
-                onChange={(e) => setCollegeName(e.target.value)}
-                placeholder="Enter your college name"
-                required
-                className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="enroll-modal-program"
-                className="mb-1.5 block text-sm font-medium text-ink-primary"
-              >
-                Select Internship / Course{" "}
-                <span className="text-[var(--status-error)]">*</span>
-              </label>
-              <select
-                id="enroll-modal-program"
-                value={selectedProgram}
-                onChange={(e) => setSelectedProgram(e.target.value)}
-                required
-                className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-[var(--border-focus)] focus:outline-none"
-              >
-                <option value="">Choose a program</option>
-                <optgroup
-                  label={`Internships (${APPROVED_PRICING.internship.offerFormatted} Offer · ${APPROVED_PRICING.internship.originalFormatted} Original)`}
-                >
-                  {INTERNSHIP_TRACKS.map((track) => (
-                    <option key={track.slug} value={track.title}>
-                      {track.title} ({track.offerFee})
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup
-                  label={`Courses (${APPROVED_PRICING.course.offerFormatted} Offer · ${APPROVED_PRICING.course.originalFormatted} Original)`}
-                >
-                  {COURSE_PROGRAMS.map((course) => (
-                    <option key={course.slug} value={`${course.title} Course`}>
-                      {course.title} Course ({course.offerFee})
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </div>
-
-            <fieldset>
-              <legend className="mb-2 text-sm font-medium text-ink-primary">
-                Send WhatsApp Message To
-              </legend>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {BRAND.contacts.map((contact, idx) => (
+            ) : (
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                <div>
                   <label
-                    key={contact.phone}
-                    className={`flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-sm transition-colors ${
-                      contactIdx === idx
-                        ? "border-[var(--border-strong)] bg-[var(--accent-cyan-bg)] text-ink-primary"
-                        : "border-[var(--border-subtle)] bg-input-surface text-ink-secondary hover:border-[var(--border-default)]"
-                    }`}
+                    htmlFor="enroll-modal-fullname"
+                    className="mb-1.5 block text-sm font-medium text-ink-primary"
                   >
-                    <input
-                      type="radio"
-                      name="enroll-contact"
-                      checked={contactIdx === idx}
-                      onChange={() => setContactIdx(idx)}
-                      className="accent-blue-600"
-                    />
-                    <span className="truncate">
-                      <span className="block font-medium text-ink-primary">
-                        {contact.name}
-                      </span>
-                      <span className="block tabular-nums text-xs text-ink-muted">
-                        {contact.display}
-                      </span>
-                    </span>
+                    Full Name <span className="text-[var(--status-error)]">*</span>
                   </label>
-                ))}
-              </div>
-            </fieldset>
+                  <input
+                    id="enroll-modal-fullname"
+                    type="text"
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
+                    disabled={verifying}
+                    required
+                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                  />
+                </div>
 
-            {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm text-[var(--status-error)]"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{error}</span>
-              </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="enroll-modal-roll"
+                      className="mb-1.5 block text-sm font-medium text-ink-primary"
+                    >
+                      Roll Number{" "}
+                      <span className="text-[var(--status-error)]">*</span>
+                    </label>
+                    <input
+                      id="enroll-modal-roll"
+                      type="text"
+                      value={rollNumber}
+                      onChange={(e) => {
+                        setRollNumber(e.target.value.toUpperCase());
+                        if (verifyFailureKind) {
+                          setVerifyFailureKind(null);
+                          setError(null);
+                        }
+                      }}
+                      placeholder="Enter your roll number"
+                      disabled={verifying}
+                      required
+                      className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 font-mono text-base uppercase text-ink-primary placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="enroll-modal-mobile"
+                      className="mb-1.5 block text-sm font-medium text-ink-primary"
+                    >
+                      Mobile Number{" "}
+                      <span className="text-[var(--status-error)]">*</span>
+                    </label>
+                    <input
+                      id="enroll-modal-mobile"
+                      type="tel"
+                      autoComplete="tel"
+                      value={mobileNumber}
+                      onChange={(e) => setMobileNumber(e.target.value)}
+                      placeholder="10-digit Indian number"
+                      disabled={verifying}
+                      required
+                      className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="enroll-modal-college"
+                    className="mb-1.5 block text-sm font-medium text-ink-primary"
+                  >
+                    College Name{" "}
+                    <span className="text-[var(--status-error)]">*</span>
+                  </label>
+                  <input
+                    id="enroll-modal-college"
+                    type="text"
+                    autoComplete="organization"
+                    value={collegeName}
+                    onChange={(e) => setCollegeName(e.target.value)}
+                    placeholder="Enter your college name"
+                    disabled={verifying}
+                    required
+                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="enroll-modal-program"
+                    className="mb-1.5 block text-sm font-medium text-ink-primary"
+                  >
+                    Select Internship / Course{" "}
+                    <span className="text-[var(--status-error)]">*</span>
+                  </label>
+                  <select
+                    id="enroll-modal-program"
+                    value={selectedProgram}
+                    onChange={(e) => setSelectedProgram(e.target.value)}
+                    disabled={verifying}
+                    required
+                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                  >
+                    <option value="">Choose a program</option>
+                    <optgroup
+                      label={`Internships (${APPROVED_PRICING.internship.offerFormatted} Offer · ${APPROVED_PRICING.internship.originalFormatted} Original)`}
+                    >
+                      {INTERNSHIP_TRACKS.map((track) => (
+                        <option key={track.slug} value={track.title}>
+                          {track.title} ({track.offerFee})
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup
+                      label={`Courses (${APPROVED_PRICING.course.offerFormatted} Offer · ${APPROVED_PRICING.course.originalFormatted} Original)`}
+                    >
+                      {COURSE_PROGRAMS.map((course) => (
+                        <option
+                          key={course.slug}
+                          value={`${course.title} Course`}
+                        >
+                          {course.title} Course ({course.offerFee})
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </div>
+
+                {error && verifyFailureKind === "not_verified" && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-lg bg-[var(--status-error-bg)] px-3.5 py-3 text-sm text-[var(--status-error)]"
+                  >
+                    <XCircle
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="font-semibold">Student Not Verified</p>
+                      <p className="mt-0.5 text-xs leading-relaxed">
+                        Please check your college roll number or contact the
+                        GENXERAAI team if you have already registered. Payment
+                        details are only shown after successful verification.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {error && verifyFailureKind === "unavailable" && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-lg bg-[var(--status-warning-bg)] px-3.5 py-3 text-sm text-[var(--status-warning)]"
+                  >
+                    <AlertTriangle
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="font-semibold">
+                        Verification Service Temporarily Unavailable
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed">{error}</p>
+                    </div>
+                  </div>
+                )}
+
+                {error && verifyFailureKind === null && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm text-[var(--status-error)]"
+                  >
+                    <AlertCircle
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={verifying}
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_24px_var(--accent-blue-glow)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {verifying ? (
+                    <>
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      Verifying Student...
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      Verify Student &amp; Continue
+                    </>
+                  )}
+                </button>
+
+                <p className="text-center text-xs leading-relaxed text-ink-muted">
+                  Payment instructions appear only after your roll number is
+                  verified against the official GENXERAAI spreadsheet.
+                </p>
+              </form>
             )}
-
-            {handoffNotice && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="flex items-start gap-2 rounded-lg bg-[var(--status-info-bg)] px-3.5 py-2.5 text-sm text-[var(--status-info)]"
-              >
-                <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{handoffNotice}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_24px_var(--accent-blue-glow)]"
-            >
-              Continue on WhatsApp
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            <p className="text-center text-xs leading-relaxed text-ink-muted">
-              Submitting redirects to WhatsApp — you must press{" "}
-              <strong className="font-medium text-ink-secondary">Send</strong>{" "}
-              in WhatsApp. No message is sent automatically and no registration
-              is recorded until our team confirms.
-            </p>
-          </form>
+          </div>
         </div>
       </dialog>
     </EnrollModalContext.Provider>

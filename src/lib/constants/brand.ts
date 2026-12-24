@@ -72,6 +72,22 @@ export const APPROVED_PRICING = {
 export const FINAL_YEAR_PROJECT_WHATSAPP_MESSAGE =
   "Hello GENXERAAI Team, I would like to discuss my final year project requirements. Please share the available options.";
 
+export const PAYMENT_CONFIG = {
+  qrImagePath: "/images/payment/phonepe-qr.jpg",
+  qrImageWidth: 832,
+  qrImageHeight: 1600,
+  accountDisplayName: "RAVI MAHESH BABU",
+  whatsappBaseUrl: "https://wa.me/919392352608",
+  receiptWhatsAppMessage:
+    "Hello GENXERAAI Team, I have successfully completed the payment for my GENXERAAI registration. My student verification was successful. I am attaching my payment receipt screenshot for confirmation. Please verify my payment and confirm my registration.",
+} as const;
+
+export function buildPaymentReceiptWhatsAppUrl(): string {
+  return `${PAYMENT_CONFIG.whatsappBaseUrl}?text=${encodeURIComponent(
+    PAYMENT_CONFIG.receiptWhatsAppMessage
+  )}`;
+}
+
 export function buildEnrollWhatsAppUrl(
   contactIndex: number,
   details: {

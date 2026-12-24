@@ -2,10 +2,9 @@
 
 import React, { useRef } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+gsap.registerPlugin(useGSAP);
 
 /**
  * Client-only GSAP motion scope with automatic cleanup and
@@ -29,48 +28,53 @@ export function HomeMotionScope({ children }: { children: React.ReactNode }) {
           clearProps: "transform,opacity",
         });
 
-        // Scroll-triggered reveals for sections below the fold
+        // Viewport-driven reveals for sections below the fold (immune to
+        // anchor jumps and dynamic category-filter height changes)
         const revealBlocks = gsap.utils.toArray<HTMLElement>("[data-reveal]");
-        revealBlocks.forEach((el) => {
-          gsap.from(el, {
+        if (!revealBlocks.length) return undefined;
+
+        if (typeof IntersectionObserver === "undefined") {
+          gsap.from(revealBlocks, {
             y: 24,
             opacity: 0,
             duration: 0.65,
             ease: "power3.out",
             clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: el,
-              start: "top 96%",
-              once: true,
-              fastScrollEnd: true,
-            },
           });
-        });
+          return undefined;
+        }
 
-        const scopeEl = scopeRef.current;
-        let lastHeight = scopeEl ? scopeEl.getBoundingClientRect().height : 0;
-        let rafId = 0;
-        const observer =
-          scopeEl && typeof ResizeObserver !== "undefined"
-            ? new ResizeObserver((entries) => {
-                const entry = entries[entries.length - 1];
-                const nextHeight = entry
-                  ? entry.contentRect.height
-                  : scopeEl.getBoundingClientRect().height;
-                if (Math.abs(nextHeight - lastHeight) <= 2) return;
-                lastHeight = nextHeight;
-                if (rafId) cancelAnimationFrame(rafId);
-                rafId = requestAnimationFrame(() => {
-                  rafId = 0;
-                  ScrollTrigger.refresh();
+        let observer: IntersectionObserver | null = null;
+        try {
+          observer = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                observer?.unobserve(entry.target);
+                gsap.to(entry.target, {
+                  y: 0,
+                  opacity: 1,
+                  duration: 0.65,
+                  ease: "power3.out",
+                  clearProps: "transform,opacity",
                 });
-              })
-            : null;
-        if (scopeEl && observer) observer.observe(scopeEl);
+              });
+            },
+            { threshold: 0.01 }
+          );
+
+          gsap.set(revealBlocks, { y: 24, opacity: 0 });
+          revealBlocks.forEach((el) => observer!.observe(el));
+        } catch {
+          observer?.disconnect();
+          gsap.killTweensOf(revealBlocks);
+          gsap.set(revealBlocks, { clearProps: "transform,opacity" });
+          return undefined;
+        }
 
         return () => {
-          if (rafId) cancelAnimationFrame(rafId);
           observer?.disconnect();
+          gsap.killTweensOf(revealBlocks);
         };
       });
 

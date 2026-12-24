@@ -87,23 +87,28 @@ export async function POST(request: Request) {
 
   const rec = result.data.record;
   const isPending = rec.registrationStatus === "Pending";
+  const isRejected = rec.registrationStatus === "Rejected";
 
-  // Strictly minimal non-PII response — NEVER expose email, mobile, or payment status
+  // Strictly minimized public response — returns ONLY Registration ID,
+  // Registration Status, and optional real timeline entries.
+  // NEVER exposes student name, department, internship domain, email, mobile,
+  // or payment status.
+  const timeline = Array.isArray(rec.timeline) ? rec.timeline : undefined;
+
   return NextResponse.json(
     {
       ok: true,
       found: true,
-      status: isPending ? "pending" : "found",
+      status: isPending ? "pending" : isRejected ? "rejected" : "found",
       message: isPending
-        ? "Registration found. Approval is currently pending."
-        : "Registration Found",
+        ? "Registration found. Approval is currently pending and is not yet confirmed."
+        : isRejected
+        ? "Registration record found with status Rejected."
+        : "Registration record found.",
       record: {
         registrationId: rec.registrationId,
-        studentName: rec.studentName,
-        collegeName: rec.collegeName,
-        department: rec.department,
-        internshipDomain: rec.internshipDomain,
         registrationStatus: rec.registrationStatus,
+        ...(timeline && timeline.length > 0 ? { timeline } : {}),
       },
     },
     { status: 200 }

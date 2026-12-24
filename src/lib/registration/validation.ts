@@ -45,13 +45,21 @@ export interface RegistrationRecord extends RegistrationInput {
   registrationStatus: RegistrationStatus;
 }
 
+export type MilestoneStatus = "completed" | "current" | "upcoming";
+
+export interface InternshipMilestone {
+  readonly id: string;
+  readonly title: string;
+  readonly status: MilestoneStatus;
+  readonly date?: string;
+  readonly notes?: string;
+}
+
 export interface PublicVerificationRecord {
   registrationId: string;
-  studentName: string;
-  collegeName: string;
-  department: string;
-  internshipDomain: string;
   registrationStatus: RegistrationStatus;
+  /** Optional — populated only when real milestone data exists in the backend. */
+  timeline?: readonly InternshipMilestone[];
 }
 
 export function normalizeText(value: string): string {

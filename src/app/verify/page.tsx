@@ -6,9 +6,9 @@ import { Footer } from "@/components/layout/Footer";
 import { VerifyStudentForm } from "@/components/forms/VerifyStudentForm";
 
 export const metadata: Metadata = {
-  title: "Verify Student",
+  title: "Verify Internship Registration",
   description:
-    "Verify a student's registration status securely against the official GENXERAAI Google Spreadsheet using their college roll number.",
+    "Public GENXERAAI portal to verify a student's internship registration status and milestone timeline using college name and student roll number.",
 };
 
 export default function VerifyPage() {
@@ -27,14 +27,16 @@ export default function VerifyPage() {
 
           <div className="mt-6">
             <p className="font-mono text-xs font-medium tracking-[0.1em] text-accent-cyan uppercase">
-              GENXERAAI
+              GENXERAAI · Public Verification
             </p>
             <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-ink-primary sm:text-4xl">
               Verify Student
             </h1>
             <p className="mt-3 text-base leading-relaxed text-ink-secondary">
-              Enter your college roll number to check your registration
-              verification status.
+              Enter a student&apos;s college name and roll number to check
+              GENXERAAI internship registration status and available milestone
+              timeline. Payment details, phone numbers, and email addresses are
+              never displayed publicly.
             </p>
           </div>
 

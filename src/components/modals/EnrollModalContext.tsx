@@ -8,14 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  AlertCircle,
-  AlertTriangle,
-  Loader2,
-  ShieldCheck,
-  X,
-  XCircle,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, X } from "lucide-react";
 import { APPROVED_PRICING } from "@/lib/constants/brand";
 import { COURSE_PROGRAMS, INTERNSHIP_TRACKS } from "@/lib/constants/programs";
 import { PaymentStep } from "@/components/payment/PaymentStep";
@@ -49,6 +42,10 @@ function getProgramKind(programName: string): "internship" | "course" {
   return isCourse ? "course" : "internship";
 }
 
+/**
+ * Workflow A: Student Registration & PhonePe Payment.
+ * Completely independent from Workflow B (the public Verify tab / API).
+ */
 export function EnrollModalProvider({
   children,
 }: {
@@ -64,37 +61,19 @@ export function EnrollModalProvider({
   const [mobileNumber, setMobileNumber] = useState("");
 
   const [step, setStep] = useState<EnrollStep>("details");
-  const [verifiedRoll, setVerifiedRoll] = useState<string | null>(null);
-  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [verifyFailureKind, setVerifyFailureKind] = useState<
-    "not_verified" | "unavailable" | null
-  >(null);
-
-  const resetVerification = useCallback(() => {
-    setStep("details");
-    setVerifiedRoll(null);
-    setVerifyFailureKind(null);
-    setError(null);
-  }, []);
 
   const openEnrollModal = useCallback((preselectedProgram?: string) => {
     setSelectedProgram(preselectedProgram || "");
     setStep("details");
-    setVerifiedRoll(null);
-    setVerifying(false);
     setError(null);
-    setVerifyFailureKind(null);
     setIsOpen(true);
   }, []);
 
   const closeEnrollModal = useCallback(() => {
     setIsOpen(false);
     setStep("details");
-    setVerifiedRoll(null);
-    setVerifying(false);
     setError(null);
-    setVerifyFailureKind(null);
   }, []);
 
   useEffect(() => {
@@ -107,10 +86,9 @@ export function EnrollModalProvider({
     }
   }, [isOpen]);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    setVerifyFailureKind(null);
 
     const name = fullName.trim();
     const normalizedRoll = rollNumber.trim().replace(/\s+/g, "").toUpperCase();
@@ -139,59 +117,10 @@ export function EnrollModalProvider({
       return;
     }
 
-    // Stage 1 -> Verify against the live server-side Google Sheets API before showing payment.
-    setVerifying(true);
-    try {
-      const res = await fetch("/api/verify-student", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rollNumber: normalizedRoll }),
-      });
-
-      const json = (await res.json()) as {
-        ok?: boolean;
-        verified?: boolean;
-        error?: string;
-      };
-
-      if (res.status === 400) {
-        setError(json.error || "Please enter a valid college roll number.");
-        return;
-      }
-
-      // Never show payment or declare student unverified on technical/service failures.
-      if (!res.ok || !json.ok) {
-        setVerifyFailureKind("unavailable");
-        setError(
-          json.error ||
-            "Verification service is temporarily unavailable. Please try again shortly."
-        );
-        return;
-      }
-
-      if (!json.verified) {
-        setVerifyFailureKind("not_verified");
-        setError(
-          "Student Not Verified. Please check your college roll number or contact the GENXERAAI team if you have already registered."
-        );
-        return;
-      }
-
-      // Verification succeeded — unlock payment stage and scroll modal to top.
-      setVerifiedRoll(normalizedRoll);
-      setStep("payment");
-      dialogRef.current?.scrollTo({ top: 0 });
-    } catch {
-      setVerifyFailureKind("unavailable");
-      setError(
-        "Unable to reach the verification service right now. Please check your connection and try again."
-      );
-    } finally {
-      setVerifying(false);
-    }
+    // Independent registration flow — proceed directly to PhonePe payment step.
+    setStep("payment");
+    dialogRef.current?.scrollTo({ top: 0 });
   };
-
-  const canShowPayment = step === "payment" && Boolean(verifiedRoll);
 
   return (
     <EnrollModalContext.Provider value={{ openEnrollModal, closeEnrollModal }}>
@@ -210,18 +139,20 @@ export function EnrollModalProvider({
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-medium tracking-[0.08em] text-accent-cyan uppercase">
-                {canShowPayment ? "Step 2 of 2 · Payment" : "Step 1 of 2 · Verify Student"}
+                {step === "payment"
+                  ? "Step 2 of 2 · Payment"
+                  : "Step 1 of 2 · Registration"}
               </p>
               <h2
                 id="enroll-modal-title"
                 className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary"
               >
-                {canShowPayment ? "Registration Payment" : "Enroll Now"}
+                {step === "payment" ? "Registration Payment" : "Enroll Now"}
               </h2>
               <p className="mt-1 text-sm text-ink-secondary">
-                {canShowPayment
+                {step === "payment"
                   ? "Scan the PhonePe QR code and submit your receipt screenshot on WhatsApp for manual confirmation."
-                  : "Enter your details and verify your college roll number before proceeding to payment."}
+                  : "Fill in your student details and select your program to continue to PhonePe payment."}
               </p>
             </div>
             <button
@@ -235,12 +166,15 @@ export function EnrollModalProvider({
           </div>
 
           <div className="mt-6">
-            {canShowPayment && verifiedRoll ? (
+            {step === "payment" ? (
               <PaymentStep
                 selectedProgram={selectedProgram}
                 programKind={getProgramKind(selectedProgram)}
-                verifiedRollNumber={verifiedRoll}
-                onEditDetails={resetVerification}
+                onEditDetails={() => {
+                  setStep("details");
+                  setError(null);
+                  dialogRef.current?.scrollTo({ top: 0 });
+                }}
               />
             ) : (
               <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -258,9 +192,8 @@ export function EnrollModalProvider({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Enter your full name"
-                    disabled={verifying}
                     required
-                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
                   />
                 </div>
 
@@ -277,17 +210,10 @@ export function EnrollModalProvider({
                       id="enroll-modal-roll"
                       type="text"
                       value={rollNumber}
-                      onChange={(e) => {
-                        setRollNumber(e.target.value.toUpperCase());
-                        if (verifyFailureKind) {
-                          setVerifyFailureKind(null);
-                          setError(null);
-                        }
-                      }}
+                      onChange={(e) => setRollNumber(e.target.value.toUpperCase())}
                       placeholder="Enter your roll number"
-                      disabled={verifying}
                       required
-                      className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 font-mono text-base uppercase text-ink-primary placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                      className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 font-mono text-base uppercase text-ink-primary placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -305,9 +231,8 @@ export function EnrollModalProvider({
                       value={mobileNumber}
                       onChange={(e) => setMobileNumber(e.target.value)}
                       placeholder="10-digit Indian number"
-                      disabled={verifying}
                       required
-                      className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                      className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base tabular-nums text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -327,9 +252,8 @@ export function EnrollModalProvider({
                     value={collegeName}
                     onChange={(e) => setCollegeName(e.target.value)}
                     placeholder="Enter your college name"
-                    disabled={verifying}
                     required
-                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
                   />
                 </div>
 
@@ -345,9 +269,8 @@ export function EnrollModalProvider({
                     id="enroll-modal-program"
                     value={selectedProgram}
                     onChange={(e) => setSelectedProgram(e.target.value)}
-                    disabled={verifying}
                     required
-                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-[var(--border-focus)] focus:outline-none disabled:opacity-60"
+                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-[var(--border-focus)] focus:outline-none"
                   >
                     <option value="">Choose a program</option>
                     <optgroup
@@ -374,45 +297,7 @@ export function EnrollModalProvider({
                   </select>
                 </div>
 
-                {error && verifyFailureKind === "not_verified" && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2.5 rounded-lg bg-[var(--status-error-bg)] px-3.5 py-3 text-sm text-[var(--status-error)]"
-                  >
-                    <XCircle
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="font-semibold">Student Not Verified</p>
-                      <p className="mt-0.5 text-xs leading-relaxed">
-                        Please check your college roll number or contact the
-                        GENXERAAI team if you have already registered. Payment
-                        details are only shown after successful verification.
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {error && verifyFailureKind === "unavailable" && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2.5 rounded-lg bg-[var(--status-warning-bg)] px-3.5 py-3 text-sm text-[var(--status-warning)]"
-                  >
-                    <AlertTriangle
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="font-semibold">
-                        Verification Service Temporarily Unavailable
-                      </p>
-                      <p className="mt-0.5 text-xs leading-relaxed">{error}</p>
-                    </div>
-                  </div>
-                )}
-
-                {error && verifyFailureKind === null && (
+                {error && (
                   <div
                     role="alert"
                     className="flex items-start gap-2 rounded-lg bg-[var(--status-error-bg)] px-3.5 py-2.5 text-sm text-[var(--status-error)]"
@@ -427,28 +312,15 @@ export function EnrollModalProvider({
 
                 <button
                   type="submit"
-                  disabled={verifying}
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_24px_var(--accent-blue-glow)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_24px_var(--accent-blue-glow)]"
                 >
-                  {verifying ? (
-                    <>
-                      <Loader2
-                        className="h-4 w-4 animate-spin"
-                        aria-hidden="true"
-                      />
-                      Verifying Student...
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                      Verify Student &amp; Continue
-                    </>
-                  )}
+                  Continue to Payment
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
 
                 <p className="text-center text-xs leading-relaxed text-ink-muted">
-                  Payment instructions appear only after your roll number is
-                  verified against the official GENXERAAI spreadsheet.
+                  Next step displays the PhonePe QR code for your selected
+                  program. Payment receipts are reviewed manually via WhatsApp.
                 </p>
               </form>
             )}

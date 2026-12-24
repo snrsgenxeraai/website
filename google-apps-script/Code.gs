@@ -315,16 +315,13 @@ function handleVerify(body) {
       normalizeText(rows[i][3]) === collegeNorm &&
       normalizeRoll(rows[i][2]) === rollNorm
     ) {
-      // Strictly minimal non-PII response — NO email, mobile, or payment details!
+      // Strictly minimized public verification response — NO name, department,
+      // domain, email, mobile, or payment details!
       return jsonResponse({
         ok: true,
         found: true,
         record: {
           registrationId: String(rows[i][0] || ""),
-          studentName: String(rows[i][1] || ""),
-          collegeName: String(rows[i][3] || ""),
-          department: String(rows[i][4] || ""),
-          internshipDomain: String(rows[i][8] || ""),
           registrationStatus: String(rows[i][11] || "Pending"),
         },
       });

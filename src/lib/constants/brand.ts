@@ -79,7 +79,7 @@ export const PAYMENT_CONFIG = {
   accountDisplayName: "RAVI MAHESH BABU",
   whatsappBaseUrl: "https://wa.me/919392352608",
   receiptWhatsAppMessage:
-    "Hello GENXERAAI Team, I have successfully completed the payment for my GENXERAAI registration. My student verification was successful. I am attaching my payment receipt screenshot for confirmation. Please verify my payment and confirm my registration.",
+    "Hello GENXERAAI Team, I have completed the payment for my GENXERAAI registration. I am attaching my payment receipt screenshot for manual verification and confirmation. Thank you.",
 } as const;
 
 export function buildPaymentReceiptWhatsAppUrl(): string {

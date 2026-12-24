@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
-  CheckCircle2,
   Info,
 } from "lucide-react";
 import {
@@ -17,7 +16,6 @@ import {
 interface PaymentStepProps {
   selectedProgram: string;
   programKind: "internship" | "course";
-  verifiedRollNumber: string;
   onEditDetails: () => void;
 }
 
@@ -29,10 +27,14 @@ const PAYMENT_INSTRUCTIONS = [
   "Continue to WhatsApp and attach a screenshot of your successful payment receipt.",
 ] as const;
 
+/**
+ * Independent PhonePe payment step for Student Registration (Workflow A).
+ * Kept strictly separate from the public Verify tab (Workflow B).
+ * Payments are reviewed manually — never automatically marked as paid.
+ */
 export function PaymentStep({
   selectedProgram,
   programKind,
-  verifiedRollNumber,
   onEditDetails,
 }: PaymentStepProps) {
   const pricing =
@@ -43,30 +45,6 @@ export function PaymentStep({
 
   return (
     <div className="space-y-5">
-      {/* Verification confirmed banner */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex items-start gap-2.5 rounded-xl border border-[var(--status-success)]/30 bg-[var(--status-success-bg)] px-4 py-3 text-sm"
-      >
-        <CheckCircle2
-          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-success)]"
-          aria-hidden="true"
-        />
-        <div>
-          <p className="font-semibold text-[var(--status-success)]">
-            Student Verified Successfully
-          </p>
-          <p className="mt-0.5 text-xs text-ink-secondary">
-            Roll number{" "}
-            <span className="font-mono font-semibold text-ink-primary">
-              {verifiedRollNumber}
-            </span>{" "}
-            confirmed against the official GENXERAAI spreadsheet.
-          </p>
-        </div>
-      </div>
-
       {/* Heading & Payable Amount */}
       <div className="text-center">
         <h3 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary">

@@ -29,7 +29,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         className={cn(
           "inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors",
           theme === "dark"
-            ? "bg-accent-blue text-white"
+            ? "specular-btn bg-accent-blue text-white"
             : "text-ink-muted hover:text-ink-primary"
         )}
       >
@@ -45,7 +45,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         className={cn(
           "inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors",
           theme === "light"
-            ? "bg-accent-blue text-white"
+            ? "specular-btn bg-accent-blue text-white"
             : "text-ink-muted hover:text-ink-primary"
         )}
       >

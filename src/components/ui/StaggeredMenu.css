@@ -1,0 +1,307 @@
+.staggered-menu-root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sm-toggle {
+  position: relative;
+  z-index: 55;
+  line-height: 1;
+}
+
+.sm-toggle-hover-label {
+  display: inline-grid;
+  grid-template-columns: 0fr;
+  margin-left: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-columns 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.sm-toggle-hover-label-inner {
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .staggered-menu-root[data-open='false'] .sm-toggle:hover .sm-toggle-hover-label {
+    grid-template-columns: 1fr;
+    margin-left: 0.375rem;
+    opacity: 1;
+  }
+}
+
+.staggered-menu-root[data-open='false'] .sm-toggle:focus-visible .sm-toggle-hover-label {
+  grid-template-columns: 1fr;
+  margin-left: 0.375rem;
+  opacity: 1;
+}
+
+/* Fixed viewport portal container — stays outside header backdrop-filter */
+.staggered-menu-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.staggered-menu-portal[data-open='true'] {
+  pointer-events: auto;
+}
+
+.sm-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(2, 4, 8, 0.45);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+[data-theme='light'] .sm-backdrop {
+  background: rgba(15, 23, 42, 0.24);
+}
+
+.staggered-menu-portal[data-open='true'] .sm-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sm-prelayers {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: clamp(280px, 82vw, 420px);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.staggered-menu-portal[data-position='left'] .sm-prelayers {
+  right: auto;
+  left: 0;
+}
+
+.sm-prelayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.staggered-menu-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: clamp(280px, 82vw, 420px);
+  height: 100%;
+  background: var(--bg-glass-strong);
+  border-left: 1px solid var(--border-subtle);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: -16px 0 40px rgba(2, 4, 8, 0.35);
+  display: flex;
+  flex-direction: column;
+  padding: 5.5rem 1.75rem 2rem;
+  overflow-y: auto;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.staggered-menu-portal[data-open='true'] .staggered-menu-panel {
+  pointer-events: auto;
+}
+
+.staggered-menu-portal[data-position='left'] .staggered-menu-panel {
+  right: auto;
+  left: 0;
+  border-left: 0;
+  border-right: 1px solid var(--border-subtle);
+  box-shadow: 16px 0 40px rgba(2, 4, 8, 0.35);
+}
+
+.sm-panel-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.sm-panel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sm-panel-itemWrap {
+  position: relative;
+  overflow: hidden;
+  line-height: 1.1;
+}
+
+.sm-panel-item {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  padding: 0.35rem 2.25rem 0.35rem 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 5.5vw, 2.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.sm-panel-item:hover,
+.sm-panel-item:focus-visible {
+  color: var(--sm-accent, var(--accent-cyan));
+}
+
+.sm-panel-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.sm-panel-itemLabel {
+  display: inline-block;
+  will-change: transform;
+  transform-origin: 50% 100%;
+}
+
+.sm-panel-list[data-numbering] {
+  counter-reset: smItem;
+}
+
+.sm-panel-list[data-numbering] .sm-panel-item::after {
+  counter-increment: smItem;
+  content: counter(smItem, decimal-leading-zero);
+  position: absolute;
+  top: 0.45rem;
+  right: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--sm-accent, var(--accent-cyan));
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  user-select: none;
+  opacity: var(--sm-num-opacity, 0);
+}
+
+.sm-panel-footer {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sm-socials {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sm-socials-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.sm-socials-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.sm-socials-link {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.sm-socials-link:hover,
+.sm-socials-link:focus-visible {
+  color: var(--sm-accent, var(--accent-cyan));
+}
+
+.sm-socials-link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (min-width: 1024px) {
+  .staggered-menu-panel,
+  .sm-prelayers {
+    width: clamp(420px, 40vw, 560px);
+  }
+
+  .staggered-menu-panel {
+    padding: 6.5rem 3rem 2.5rem;
+  }
+
+  .sm-panel-list {
+    gap: 0.85rem;
+  }
+
+  .sm-panel-item {
+    font-size: clamp(2rem, 3.2vw, 3rem);
+    padding: 0.4rem 2.75rem 0.4rem 0;
+  }
+
+  .sm-panel-list[data-numbering] .sm-panel-item::after {
+    top: 0.6rem;
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .staggered-menu-panel,
+  .sm-prelayers {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-icon,
+  .sm-panel-itemLabel {
+    will-change: auto;
+  }
+
+  .sm-backdrop,
+  .sm-toggle-hover-label,
+  .sm-panel-item,
+  .sm-socials-link {
+    transition: none;
+  }
+}

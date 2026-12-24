@@ -128,7 +128,7 @@ export function PaymentStep({
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white transition-all hover:bg-accent-blue-hover hover:shadow-[0_0_24px_var(--accent-blue-glow)]"
+          className="specular-btn inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white hover:bg-accent-blue-hover"
         >
           Continue to WhatsApp
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -146,7 +146,7 @@ export function PaymentStep({
         <button
           type="button"
           onClick={onEditDetails}
-          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-secondary transition-colors hover:border-[var(--border-strong)] hover:text-ink-primary"
+          className="specular-btn-ghost inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-secondary hover:text-ink-primary"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Edit Details

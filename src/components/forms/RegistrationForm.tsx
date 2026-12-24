@@ -1,33 +1,45 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
-  ArrowUpRight,
+  ArrowLeft,
   CheckCircle2,
   Clock,
+  Eye,
+  Info,
   Loader2,
   ShieldCheck,
 } from "lucide-react";
-import { APPROVED_PRICING, BRAND } from "@/lib/constants/brand";
+import { APPROVED_PRICING } from "@/lib/constants/brand";
 import { INTERNSHIP_TRACKS } from "@/lib/constants/programs";
 import { ACADEMIC_YEARS } from "@/lib/registration/validation";
+import { DemoPaymentPanel } from "@/components/payments/DemoPaymentPanel";
+import JellyRadio from "@/components/ui/JellyRadio";
+import {
+  createDemoPreviewContext,
+  type PaymentRegistrationContext,
+} from "@/lib/payments/demo-payment";
+
+const INTERNSHIP_DOMAIN_ITEMS = INTERNSHIP_TRACKS.map((track) => ({
+  value: track.title,
+  label: track.title.replace(" Internship", ""),
+}));
 
 interface RegisterSuccessState {
-  syncStatus: "synced" | "queued";
+  syncStatus: "synced" | "queued" | "demo-preview";
   message: string;
-  data: {
-    registrationId?: string;
-    studentName: string;
-    rollNumber: string;
-    collegeName: string;
-    internshipDomain: string;
-    registrationStatus: string;
-  };
+  data: PaymentRegistrationContext;
 }
 
 export function RegistrationForm() {
+  const searchParams = useSearchParams();
+  const domainParam = searchParams.get("domain")?.trim() ?? "";
+  const matchedDomain =
+    INTERNSHIP_TRACKS.find((track) => track.title === domainParam)?.title ?? "";
+
   const [studentName, setStudentName] = useState("");
   const [rollNumber, setRollNumber] = useState("");
   const [collegeName, setCollegeName] = useState("");
@@ -35,10 +47,17 @@ export function RegistrationForm() {
   const [academicYear, setAcademicYear] = useState("");
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
-  const [internshipDomain, setInternshipDomain] = useState("");
+  const [internshipDomain, setInternshipDomain] = useState(matchedDomain);
+
+  useEffect(() => {
+    if (matchedDomain) {
+      setInternshipDomain(matchedDomain);
+    }
+  }, [matchedDomain]);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [duplicateInfo, setDuplicateInfo] = useState<{
     id?: string;
     status?: string;
@@ -48,6 +67,7 @@ export function RegistrationForm() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+    setErrorCode(null);
     setDuplicateInfo(null);
     setSubmitting(true);
 
@@ -75,7 +95,15 @@ export function RegistrationForm() {
         code?: string;
         existingRegistrationId?: string;
         existingStatus?: string;
-        data?: RegisterSuccessState["data"];
+        data?: {
+          registrationId?: string;
+          studentName: string;
+          rollNumber: string;
+          collegeName: string;
+          internshipDomain: string;
+          registrationStatus: string;
+          paymentStatus?: string;
+        };
       };
 
       if (!res.ok || !json.ok) {
@@ -85,17 +113,29 @@ export function RegistrationForm() {
             status: json.existingStatus,
           });
         }
+        setErrorCode(json.code || null);
         setError(json.error || "Unable to submit registration right now.");
         return;
       }
 
       if (json.data) {
+        const isQueuedResponse =
+          res.status === 202 || json.syncStatus === "queued";
+        const resolvedSyncStatus = isQueuedResponse ? "queued" : "synced";
         setSuccess({
-          syncStatus: json.syncStatus === "queued" ? "queued" : "synced",
+          syncStatus: resolvedSyncStatus,
           message:
             json.message ||
-            "Your internship registration has been recorded successfully.",
-          data: json.data,
+            (isQueuedResponse
+              ? "Your registration was queued locally for automatic retry and is not yet synchronized with Google Sheets."
+              : "Your internship registration has been saved and synchronized."),
+          data: {
+            ...json.data,
+            syncStatus: resolvedSyncStatus,
+            registrationId: isQueuedResponse
+              ? undefined
+              : json.data.registrationId,
+          },
         });
       }
     } catch {
@@ -107,130 +147,138 @@ export function RegistrationForm() {
     }
   };
 
+  const handleOpenDemoPreview = () => {
+    setError(null);
+    setErrorCode(null);
+    setDuplicateInfo(null);
+    const previewContext = createDemoPreviewContext({
+      studentName,
+      rollNumber,
+      collegeName,
+      internshipDomain,
+    });
+    setSuccess({
+      syncStatus: "demo-preview",
+      message:
+        "Isolated demo preview mode. No student record was sent to Google Sheets or saved in any backend database.",
+      data: previewContext,
+    });
+  };
+
   if (success) {
-    const primaryContact = BRAND.contacts[0];
     const isQueued = success.syncStatus === "queued";
-    const waText = encodeURIComponent(
-      `Hi S.N.R.S. GenXEraAI, I submitted my internship registration.\n` +
-        (success.data.registrationId
-          ? `Registration ID: ${success.data.registrationId}\n`
-          : "") +
-        `Name: ${success.data.studentName}\n` +
-        `Roll Number: ${success.data.rollNumber}\n` +
-        `College: ${success.data.collegeName}\n` +
-        `Domain: ${success.data.internshipDomain}`
-    );
+    const isDemoPreview = success.syncStatus === "demo-preview";
 
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="rounded-2xl border border-[var(--border-default)] bg-surface-1 p-6 sm:p-8"
-      >
-        <div className="flex items-start gap-3">
-          {isQueued ? (
-            <Clock
-              className="mt-0.5 h-6 w-6 shrink-0 text-[var(--status-warning)]"
-              aria-hidden="true"
-            />
-          ) : (
-            <CheckCircle2
-              className="mt-0.5 h-6 w-6 shrink-0 text-[var(--status-success)]"
-              aria-hidden="true"
-            />
-          )}
-          <div>
-            <p className="font-mono text-xs font-medium text-accent-cyan">
-              {isQueued
-                ? "Sync Status: Safely Queued for Retry"
-                : "Sync Status: Synchronized with Google Sheets"}
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary">
-              {isQueued ? "Registration Retained Safely" : "Registration Confirmed"}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-              {success.message}
-            </p>
-          </div>
-        </div>
-
-        <dl className="mt-6 grid grid-cols-1 gap-4 rounded-xl bg-surface-2 p-5 text-sm sm:grid-cols-2">
-          {success.data.registrationId && (
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-ink-muted">Registration ID</dt>
-              <dd className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-accent-cyan">
-                {success.data.registrationId}
-              </dd>
+      <div className="mx-auto w-full max-w-3xl rounded-2xl border border-[var(--border-default)] bg-surface-1 p-5 sm:p-8 min-[1100px]:max-w-5xl min-[1400px]:max-w-6xl">
+        <div
+          role="status"
+          aria-live="polite"
+          className="border-b border-[var(--border-subtle)] pb-6"
+        >
+          <div className="flex items-start gap-3">
+            {isDemoPreview ? (
+              <Info
+                className="mt-0.5 h-6 w-6 shrink-0 text-[var(--status-info)]"
+                aria-hidden="true"
+              />
+            ) : isQueued ? (
+              <Clock
+                className="mt-0.5 h-6 w-6 shrink-0 text-[var(--status-warning)]"
+                aria-hidden="true"
+              />
+            ) : (
+              <CheckCircle2
+                className="mt-0.5 h-6 w-6 shrink-0 text-[var(--status-success)]"
+                aria-hidden="true"
+              />
+            )}
+            <div className="min-w-0">
+              <p className="font-mono text-xs font-medium text-accent-cyan">
+                {isDemoPreview
+                  ? "Mode: Isolated Client Preview (Zero Sheet Writes)"
+                  : isQueued
+                  ? "Sync Status: Queued Locally — Not Yet Synchronized (HTTP 202)"
+                  : "Sync Status: Synchronized with Google Sheets (HTTP 201)"}
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary">
+                {isDemoPreview
+                  ? "Demo Payment Experience Preview"
+                  : isQueued
+                  ? "Registration Queued Pending Sync"
+                  : "Registration Confirmed"}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                {success.message}
+              </p>
             </div>
-          )}
-          <div>
-            <dt className="text-xs text-ink-muted">Student Name</dt>
-            <dd className="mt-0.5 font-medium text-ink-primary">
-              {success.data.studentName}
-            </dd>
           </div>
-          <div>
-            <dt className="text-xs text-ink-muted">Roll Number</dt>
-            <dd className="mt-0.5 font-mono text-ink-primary">
-              {success.data.rollNumber}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-muted">College</dt>
-            <dd className="mt-0.5 text-ink-primary">{success.data.collegeName}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-muted">Internship Domain</dt>
-            <dd className="mt-0.5 text-ink-primary">
-              {success.data.internshipDomain}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-muted">Registration Status</dt>
-            <dd className="mt-0.5">
-              <span className="inline-flex rounded-full bg-[var(--status-warning-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--status-warning)]">
-                {success.data.registrationStatus}
-              </span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-muted">Approved Internship Fee</dt>
-            <dd className="mt-0.5 tabular-nums text-ink-primary">
-              {APPROVED_PRICING.internship.offerFormatted}{" "}
-              <span className="text-xs text-ink-muted line-through">
-                {APPROVED_PRICING.internship.originalFormatted}
-              </span>
-            </dd>
-          </div>
-        </dl>
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <a
-            href={`https://wa.me/91${primaryContact.phone}?text=${waText}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-sm font-medium text-white transition-colors hover:bg-accent-blue-hover"
-          >
-            Confirm with Admissions on WhatsApp
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </a>
-          <Link
-            href="/verify"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-default)] px-5 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
-          >
-            Verify Student
-          </Link>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            {isDemoPreview ? (
+              <button
+                type="button"
+                onClick={() => setSuccess(null)}
+                className="specular-btn-ghost inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back to Registration Form
+              </button>
+            ) : (
+              <>
+                <Link
+                  href="/verify"
+                  className="specular-btn-ghost inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary"
+                >
+                  Verify Student
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSuccess(null)}
+                  className="specular-btn-ghost inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-subtle)] px-4 text-sm font-medium text-ink-secondary hover:text-ink-primary"
+                >
+                  Submit Another Registration
+                </button>
+              </>
+            )}
+          </div>
         </div>
+
+        <DemoPaymentPanel embedded context={success.data} />
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="rounded-2xl border border-[var(--border-default)] bg-surface-1 p-6 sm:p-8"
-    >
+    <div className="mx-auto w-full max-w-3xl space-y-5">
+      {/* Independently accessible Demo QR Payment Preview bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-[rgba(56,189,248,0.28)] bg-[var(--accent-cyan-bg)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-accent-cyan uppercase">
+            DEMO — NO REAL PAYMENT
+          </p>
+          <p className="mt-0.5 text-sm text-ink-secondary">
+            Explore the branded Demo QR payment experience without submitting a
+            registration or connecting Google Sheets.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenDemoPreview}
+          disabled={submitting}
+          className="specular-btn-ghost inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Eye className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
+          Preview Demo Payment
+        </button>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="w-full rounded-2xl border border-[var(--border-default)] bg-surface-1 p-5 sm:p-8"
+      >
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <label
@@ -373,26 +421,67 @@ export function RegistrationForm() {
       </div>
 
       <div className="mt-5">
-        <label
-          htmlFor="reg-domain"
-          className="mb-1.5 block text-sm font-medium text-ink-primary"
+        <span
+          id="reg-domain-label"
+          className="mb-2 block text-sm font-medium text-ink-primary"
         >
           Internship Domain <span className="text-[var(--status-error)]">*</span>
-        </label>
-        <select
-          id="reg-domain"
+        </span>
+        <JellyRadio
+          items={INTERNSHIP_DOMAIN_ITEMS}
           value={internshipDomain}
-          onChange={(e) => setInternshipDomain(e.target.value)}
+          onChange={(nextValue) => setInternshipDomain(nextValue)}
+          layout="grid"
           required
-          className="h-12 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-accent-cyan focus:outline-none"
-        >
-          <option value="">Select an internship domain</option>
-          {INTERNSHIP_TRACKS.map((track) => (
-            <option key={track.slug} value={track.title}>
-              {track.title} — {track.offerFee} (Original {track.originalFee})
-            </option>
-          ))}
-        </select>
+          ariaLabelledBy="reg-domain-label"
+          chipColor="var(--bg-input)"
+          activeColor="var(--accent-blue)"
+          textColor="var(--text-primary)"
+          activeTextColor="#ffffff"
+          size="md"
+          gap={8}
+          radius={10}
+          swell={0.05}
+          barge={0}
+          shrink={0.015}
+          jelly={0.75}
+          bounce={0.22}
+          stagger={18}
+        />
+        {(() => {
+          const selectedTrack = INTERNSHIP_TRACKS.find(
+            (t) => t.title === internshipDomain
+          );
+          return (
+            <p
+              aria-live="polite"
+              className="mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-ink-secondary"
+            >
+              {selectedTrack ? (
+                <>
+                  <span className="font-medium text-ink-primary">
+                    Selected: {selectedTrack.title}
+                  </span>
+                  <span className="tabular-nums text-accent-cyan">
+                    {selectedTrack.offerFee}
+                  </span>
+                  <span className="tabular-nums text-ink-muted line-through">
+                    {selectedTrack.originalFee}
+                  </span>
+                  <span className="text-ink-muted">
+                    ({selectedTrack.discountLabel})
+                  </span>
+                </>
+              ) : (
+                <span>
+                  Select one internship track above (
+                  {APPROVED_PRICING.internship.offerFormatted} offer · Original{" "}
+                  {APPROVED_PRICING.internship.originalFormatted}).
+                </span>
+              )}
+            </p>
+          );
+        })()}
       </div>
 
       {error && (
@@ -403,6 +492,18 @@ export function RegistrationForm() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <p>{error}</p>
+            {errorCode === "SHEETS_NOT_CONFIGURED" && (
+              <p className="mt-2 text-xs text-ink-secondary">
+                Want to preview the payment UI without backend storage?{" "}
+                <button
+                  type="button"
+                  onClick={handleOpenDemoPreview}
+                  className="font-medium text-accent-cyan underline hover:text-ink-primary"
+                >
+                  Open Preview Demo Payment
+                </button>
+              </p>
+            )}
             {duplicateInfo?.id && (
               <p className="mt-1 text-xs text-ink-secondary">
                 Existing ID:{" "}
@@ -420,7 +521,7 @@ export function RegistrationForm() {
         </div>
       )}
 
-      <div className="mt-6 flex flex-col gap-4 border-t border-[var(--border-subtle)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-6 flex flex-col gap-4 border-t border-[var(--border-subtle)] pt-6 md:flex-row md:items-center md:justify-between">
         <p className="flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
           <ShieldCheck
             className="mt-0.5 h-4 w-4 shrink-0 text-accent-cyan"
@@ -436,7 +537,7 @@ export function RegistrationForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white transition-all hover:bg-accent-blue-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="specular-btn inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-blue px-6 text-base font-medium text-white hover:bg-accent-blue-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? (
             <>
@@ -449,5 +550,6 @@ export function RegistrationForm() {
         </button>
       </div>
     </form>
+    </div>
   );
 }

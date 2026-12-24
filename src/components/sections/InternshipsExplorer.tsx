@@ -1,14 +1,24 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Check, Clock, Layers, ShieldCheck, X } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  Check,
+  Clock,
+  Layers,
+  RotateCw,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import {
   INTERNSHIP_TRACKS,
   type InternshipTrack,
 } from "@/lib/constants/programs";
 import { APPROVED_PRICING } from "@/lib/constants/brand";
 import { DomainVisual } from "@/components/ui/DomainVisual";
-import { useEnrollModal } from "@/components/modals/EnrollModalContext";
+import FlipCard from "@/components/ui/FlipCard";
+import JellyRadio from "@/components/ui/JellyRadio";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
@@ -21,11 +31,15 @@ const CATEGORIES = [
 
 type CategoryId = (typeof CATEGORIES)[number]["id"];
 
+const CATEGORY_ITEMS = CATEGORIES.map((cat) => ({
+  value: cat.id,
+  label: cat.label,
+}));
+
 export function InternshipsExplorer() {
   const [activeCategory, setActiveCategory] = useState<CategoryId>("all");
   const [selectedTrack, setSelectedTrack] = useState<InternshipTrack | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const { openEnrollModal } = useEnrollModal();
 
   const visibleTracks =
     activeCategory === "all"
@@ -79,86 +93,182 @@ export function InternshipsExplorer() {
           </div>
         </div>
 
-        <div
-          data-reveal
-          role="tablist"
-          aria-label="Filter internship tracks by domain"
-          className="mt-10 flex flex-wrap gap-2"
-        >
-          {CATEGORIES.map((cat) => {
-            const active = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveCategory(cat.id)}
-                className={cn(
-                  "min-h-[40px] rounded-full border px-4 text-sm font-medium transition-colors",
-                  active
-                    ? "border-[var(--border-strong)] bg-[var(--accent-cyan-bg)] text-accent-cyan"
-                    : "border-[var(--border-subtle)] bg-surface-1 text-ink-secondary hover:border-[var(--border-default)] hover:text-ink-primary"
-                )}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
+        <div data-reveal className="mt-10">
+          <JellyRadio
+            items={CATEGORY_ITEMS}
+            value={activeCategory}
+            onChange={(val) => setActiveCategory(val as CategoryId)}
+            layout="wrap"
+            ariaLabel="Filter internship tracks by domain"
+            chipColor="var(--bg-surface-1)"
+            activeColor="var(--accent-blue)"
+            textColor="var(--text-secondary)"
+            activeTextColor="#ffffff"
+            size="md"
+            gap={8}
+            radius={20}
+            swell={0.05}
+            barge={0}
+            shrink={0.015}
+            jelly={0.75}
+            bounce={0.22}
+            stagger={18}
+          />
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleTracks.map((track) => (
-            <article
-              key={track.slug}
-              className="themed-card group flex h-full flex-col overflow-hidden rounded-2xl hover:-translate-y-0.5"
-            >
-              <DomainVisual
-                themeKey={track.themeKey}
-                tag={track.tag}
-                metaRight={track.duration}
-              />
+          {visibleTracks.map((track) => {
+            const shortTitle = track.title.replace(" Internship", "");
+            return (
+              <article
+                key={track.slug}
+                className="themed-card flex h-full flex-col overflow-hidden rounded-2xl"
+              >
+                <FlipCard
+                  width="100%"
+                  height={336}
+                  radius={0}
+                  background="var(--bg-surface-1)"
+                  color="var(--text-primary)"
+                  shadow={false}
+                  tiltMax={5}
+                  hoverScale={1.01}
+                  glareOpacity={0.08}
+                  ariaLabel={`${track.title}. Activate to flip between overview and highlights.`}
+                  front={
+                    <div className="flex h-full flex-col bg-surface-1">
+                      <DomainVisual
+                        themeKey={track.themeKey}
+                        tag={track.tag}
+                        metaRight={track.duration}
+                      />
 
-              <div className="flex flex-1 flex-col p-6">
-                <h3 className="font-display text-xl font-semibold tracking-[-0.015em] text-ink-primary">
-                  {track.title.replace(" Internship", "")}
-                </h3>
-                <p className="mt-2.5 flex-1 text-sm leading-relaxed text-ink-secondary">
-                  {track.shortDesc}
-                </p>
+                      <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                        <div>
+                          <h3 className="font-display text-xl font-semibold tracking-[-0.015em] text-ink-primary">
+                            {shortTitle}
+                          </h3>
+                          <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-ink-secondary">
+                            {track.shortDesc}
+                          </p>
+                        </div>
 
-                <div className="mt-5 flex items-baseline gap-2 tabular-nums">
-                  <span className="font-display text-xl font-semibold text-ink-primary">
-                    {track.offerFee}
-                  </span>
-                  <span className="text-xs text-ink-muted line-through">
-                    {track.originalFee}
-                  </span>
-                  <span className="ml-auto rounded-full bg-[var(--accent-cyan-bg)] px-2 py-0.5 text-[11px] font-medium text-accent-cyan">
-                    {track.discountLabel}
-                  </span>
+                        <div className="flex items-center justify-between pt-3 text-xs">
+                          <span className="font-mono tabular-nums text-ink-muted">
+                            Track {track.number}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 font-medium text-accent-cyan">
+                            <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Highlights &amp; Projects</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                  back={
+                    <div className="flex h-full flex-col justify-between bg-surface-2 p-5 sm:p-6">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-mono text-[11px] font-medium text-accent-cyan">
+                            {track.number} · {track.tag}
+                          </span>
+                          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-ink-muted">
+                            <RotateCw className="h-3 w-3" aria-hidden="true" />
+                            <span>Flip back</span>
+                          </span>
+                        </div>
+
+                        <h3 className="mt-1 font-display text-base font-semibold text-ink-primary">
+                          {shortTitle} Highlights
+                        </h3>
+
+                        <ul className="mt-2.5 space-y-1.5">
+                          {track.highlights.slice(0, 3).map((item) => (
+                            <li
+                              key={item.title}
+                              className="flex items-start gap-2 text-xs leading-snug"
+                            >
+                              <Check
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-cyan"
+                                aria-hidden="true"
+                              />
+                              <span className="min-w-0">
+                                <span className="font-medium text-ink-primary">
+                                  {item.title}:{" "}
+                                </span>
+                                <span className="text-ink-secondary">
+                                  {item.desc}
+                                </span>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                        <div className="text-[11px] leading-snug">
+                          <span className="font-medium text-ink-muted">
+                            Projects:{" "}
+                          </span>
+                          <span className="text-ink-primary">
+                            {track.projects.map((p) => p.title).join(" · ")}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-secondary">
+                          <span className="inline-flex items-center gap-1">
+                            <Layers
+                              className="h-3 w-3 shrink-0 text-accent-cyan"
+                              aria-hidden="true"
+                            />
+                            {track.mode}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <ShieldCheck
+                              className="h-3 w-3 shrink-0 text-accent-cyan"
+                              aria-hidden="true"
+                            />
+                            {track.certificate}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                />
+
+                <div className="mt-auto border-t border-[var(--border-subtle)] bg-surface-1 px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+                  <div className="flex items-baseline gap-2 tabular-nums">
+                    <span className="font-display text-xl font-semibold text-ink-primary">
+                      {track.offerFee}
+                    </span>
+                    <span className="text-xs text-ink-muted line-through">
+                      {track.originalFee}
+                    </span>
+                    <span className="ml-auto rounded-full bg-[var(--accent-cyan-bg)] px-2 py-0.5 text-[11px] font-medium text-accent-cyan">
+                      {track.discountLabel}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex items-center gap-2.5">
+                    <Link
+                      href={`/register?domain=${encodeURIComponent(track.title)}`}
+                      className="specular-btn inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-3.5 text-sm font-medium text-white hover:bg-accent-blue-hover"
+                    >
+                      Enroll Now
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTrack(track)}
+                      className="specular-btn-ghost inline-flex h-10 items-center justify-center rounded-lg border border-[var(--border-default)] px-3.5 text-sm font-medium text-ink-primary"
+                    >
+                      Syllabus
+                    </button>
+                  </div>
                 </div>
-
-                <div className="mt-5 flex items-center gap-2.5 border-t border-[var(--border-subtle)] pt-4">
-                  <button
-                    type="button"
-                    onClick={() => openEnrollModal(track.title)}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-3.5 text-sm font-medium text-white transition-colors hover:bg-accent-blue-hover"
-                  >
-                    Enroll Now
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTrack(track)}
-                    className="inline-flex h-10 items-center justify-center rounded-lg border border-[var(--border-default)] px-3.5 text-sm font-medium text-ink-primary transition-colors hover:border-[var(--border-strong)] hover:bg-surface-2"
-                  >
-                    Syllabus
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
 
         <p className="mt-8 text-xs leading-relaxed text-ink-muted">
@@ -198,7 +308,7 @@ export function InternshipsExplorer() {
                   type="button"
                   onClick={() => setSelectedTrack(null)}
                   aria-label="Close curriculum details"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] text-ink-secondary transition-colors hover:border-[var(--border-strong)] hover:text-ink-primary"
+                  className="specular-btn-ghost inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] text-ink-secondary hover:text-ink-primary"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -291,22 +401,18 @@ export function InternshipsExplorer() {
               </div>
 
               <div className="mt-8 flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const title = selectedTrack.title;
-                    setSelectedTrack(null);
-                    openEnrollModal(title);
-                  }}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-5 text-sm font-medium text-white transition-colors hover:bg-accent-blue-hover"
+                <Link
+                  href={`/register?domain=${encodeURIComponent(selectedTrack.title)}`}
+                  onClick={() => setSelectedTrack(null)}
+                  className="specular-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-5 text-sm font-medium text-white hover:bg-accent-blue-hover"
                 >
                   Enroll Now
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setSelectedTrack(null)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-default)] px-5 text-sm font-medium text-ink-secondary transition-colors hover:border-[var(--border-strong)] hover:text-ink-primary"
+                  className="specular-btn-ghost inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-default)] px-5 text-sm font-medium text-ink-secondary hover:text-ink-primary"
                 >
                   Close
                 </button>

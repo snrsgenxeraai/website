@@ -47,6 +47,7 @@ export async function PATCH(
   const updates: {
     paymentStatus?: PaymentStatus;
     registrationStatus?: RegistrationStatus;
+    reviewedBy?: string;
   } = {};
 
   if (body.paymentStatus !== undefined) {
@@ -67,6 +68,8 @@ export async function PATCH(
       );
     }
     updates.registrationStatus = body.registrationStatus;
+    // Never trust client-supplied reviewer identity; derive strictly from server session.
+    updates.reviewedBy = session.email;
   }
 
   if (!updates.paymentStatus && !updates.registrationStatus) {
@@ -78,16 +81,52 @@ export async function PATCH(
 
   const result = await updateRegistrationInSheet(registrationId, updates);
   if (!result.ok) {
-    const status = result.code === "NOT_FOUND" ? 404 : 503;
+    const status =
+      result.code === "NOT_FOUND"
+        ? 404
+        : result.code === "DUPLICATE_APPROVED_ROLL" ||
+          result.code === "INVALID_TRANSITION"
+        ? 409
+        : result.code === "VALIDATION_ERROR"
+        ? 400
+        : 503;
+
+    if (result.auditWarning) {
+      console.warn("[admin-update] audit warning", {
+        registrationId,
+        code: result.code,
+      });
+    }
+
     return NextResponse.json(
-      { ok: false, code: result.code, error: result.error },
+      {
+        ok: false,
+        code: result.code,
+        error: result.error,
+        conflictingRegistrationId: result.conflictingRegistrationId,
+        auditWarning: result.auditWarning,
+      },
       { status }
     );
+  }
+
+  if (result.data.syncWarning || result.data.auditWarning) {
+    console.warn("[admin-update] partial warning", {
+      registrationId,
+      hasSyncWarning: Boolean(result.data.syncWarning),
+      hasAuditWarning: Boolean(result.data.auditWarning),
+    });
   }
 
   return NextResponse.json({
     ok: true,
     record: result.data.record,
-    message: "Updated and synchronized with Google Sheets.",
+    deduplicated: result.data.deduplicated,
+    syncWarning: result.data.syncWarning,
+    auditWarning: result.data.auditWarning,
+    message:
+      result.data.syncWarning || result.data.auditWarning
+        ? "Registration updated with synchronization or audit warning."
+        : "Updated and synchronized with Google Sheets.",
   });
 }

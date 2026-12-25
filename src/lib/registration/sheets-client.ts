@@ -10,6 +10,10 @@ export type SheetsErrorCode =
   | "SHEETS_NOT_CONFIGURED"
   | "SHEETS_UNAVAILABLE"
   | "DUPLICATE_REGISTRATION"
+  | "DUPLICATE_APPROVED_ROLL"
+  | "INVALID_TRANSITION"
+  | "SYNC_FAILED"
+  | "REVOKE_FAILED"
   | "NOT_FOUND"
   | "UNAUTHORIZED"
   | "VALIDATION_ERROR";
@@ -22,6 +26,8 @@ export type SheetsResult<T> =
       error: string;
       existingRegistrationId?: string;
       existingStatus?: string;
+      conflictingRegistrationId?: string;
+      auditWarning?: string;
     };
 
 function getConfig() {
@@ -117,6 +123,10 @@ async function callAppsScript<T>(
         existingStatus: json.existingStatus
           ? String(json.existingStatus)
           : undefined,
+        conflictingRegistrationId: json.conflictingRegistrationId
+          ? String(json.conflictingRegistrationId)
+          : undefined,
+        auditWarning: json.auditWarning ? String(json.auditWarning) : undefined,
       };
     }
 
@@ -189,16 +199,35 @@ export async function listRegistrationsFromSheet(): Promise<
   });
 }
 
+export interface AdminMutationPayload {
+  record: RegistrationRecord;
+  deduplicated?: boolean;
+  syncWarning?: string;
+  auditWarning?: string;
+}
+
 export async function updateRegistrationInSheet(
   registrationId: string,
   updates: {
     paymentStatus?: PaymentStatus;
     registrationStatus?: RegistrationStatus;
+    reviewedBy?: string;
   }
-): Promise<SheetsResult<{ record: RegistrationRecord }>> {
-  return callAppsScript<{ record: RegistrationRecord }>({
+): Promise<SheetsResult<AdminMutationPayload>> {
+  return callAppsScript<AdminMutationPayload>({
     action: "admin_update",
     registrationId,
     ...updates,
+  });
+}
+
+export async function resyncRegistrationInSheet(
+  registrationId: string,
+  reviewedBy: string
+): Promise<SheetsResult<AdminMutationPayload>> {
+  return callAppsScript<AdminMutationPayload>({
+    action: "admin_resync",
+    registrationId,
+    reviewedBy,
   });
 }

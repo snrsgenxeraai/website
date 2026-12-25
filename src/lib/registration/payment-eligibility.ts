@@ -1,5 +1,6 @@
 export type PaymentEligibilityReason =
   | "QUEUED"
+  | "UNEXPECTED_HTTP_STATUS"
   | "MISSING_REGISTRATION_ID"
   | "REJECTED"
   | "ALREADY_PAID"
@@ -48,6 +49,15 @@ export function evaluateEnrollPaymentEligibility(input: {
       reason: "QUEUED",
       message:
         "Your registration is queued pending Google Sheets synchronization. Please click Continue to Payment again shortly to confirm your Registration ID before paying.",
+    };
+  }
+
+  if (input.httpStatus !== 201) {
+    return {
+      eligible: false,
+      reason: "UNEXPECTED_HTTP_STATUS",
+      message:
+        "Unable to confirm registration persistence (unexpected server status). Please try again shortly.",
     };
   }
 

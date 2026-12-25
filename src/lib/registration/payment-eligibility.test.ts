@@ -132,3 +132,33 @@ test("Approved without explicit Unpaid status blocks QR", () => {
     assert.equal(res.reason, "INVALID_PAYMENT_STATUS");
   }
 });
+
+test("HTTP 200 with valid registrationId and Unpaid blocks QR", () => {
+  const res = evaluateEnrollPaymentEligibility({
+    httpStatus: 200,
+    syncStatus: "synced",
+    registrationId: "SNRS-GXA-2026-HTTP200",
+    registrationStatus: "Pending",
+    paymentStatus: "Unpaid",
+  });
+  assert.equal(res.eligible, false);
+  if (!res.eligible) {
+    assert.equal(res.reason, "UNEXPECTED_HTTP_STATUS");
+  }
+});
+
+test("Unexpected 2xx (204) and non-2xx (500) statuses block QR", () => {
+  for (const status of [204, 206, 400, 500]) {
+    const res = evaluateEnrollPaymentEligibility({
+      httpStatus: status,
+      syncStatus: "synced",
+      registrationId: "SNRS-GXA-2026-UNEXP",
+      registrationStatus: "Pending",
+      paymentStatus: "Unpaid",
+    });
+    assert.equal(res.eligible, false);
+    if (!res.eligible) {
+      assert.equal(res.reason, "UNEXPECTED_HTTP_STATUS");
+    }
+  }
+});

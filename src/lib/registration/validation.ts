@@ -43,6 +43,10 @@ export interface RegistrationRecord extends RegistrationInput {
   registrationDate: string;
   paymentStatus: PaymentStatus;
   registrationStatus: RegistrationStatus;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewAction?: string;
+  syncStatus?: string;
 }
 
 export type MilestoneStatus = "completed" | "current" | "upcoming";
@@ -216,6 +220,26 @@ export function isPaymentStatus(v: unknown): v is PaymentStatus {
 
 export function isRegistrationStatus(v: unknown): v is RegistrationStatus {
   return typeof v === "string" && (REGISTRATION_STATUSES as readonly string[]).includes(v);
+}
+
+export function isAllowedStatusTransition(
+  fromStatus: RegistrationStatus,
+  toStatus: RegistrationStatus
+): boolean {
+  if (fromStatus === toStatus) return true;
+  if (fromStatus === "Pending" && (toStatus === "Approved" || toStatus === "Rejected")) {
+    return true;
+  }
+  if (fromStatus === "Registered" && (toStatus === "Approved" || toStatus === "Rejected")) {
+    return true;
+  }
+  if (fromStatus === "Approved" && toStatus === "Rejected") {
+    return true;
+  }
+  if (fromStatus === "Rejected" && toStatus === "Pending") {
+    return true;
+  }
+  return false;
 }
 
 export function computeSummary(records: readonly RegistrationRecord[]) {

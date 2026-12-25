@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  isAllowedStatusTransition,
   PAYMENT_STATUSES,
   REGISTRATION_STATUSES,
   type PaymentStatus,
@@ -199,19 +200,73 @@ export function AdminDashboard() {
       const json = (await res.json()) as {
         ok?: boolean;
         record?: RegistrationRecord;
+        deduplicated?: boolean;
+        syncWarning?: string;
+        auditWarning?: string;
         error?: string;
       };
       if (!res.ok || !json.ok || !json.record) {
-        setDataError(json.error || "Failed to update registration.");
+        setDataError(
+          json.error ||
+            json.auditWarning ||
+            "Failed to update registration."
+        );
         return;
       }
-      setNotice(`Updated ${registrationId} and synced with Google Sheets.`);
+      if (json.syncWarning || json.auditWarning) {
+        setDataError(
+          [json.syncWarning, json.auditWarning].filter(Boolean).join(" ")
+        );
+      } else if (json.deduplicated) {
+        setNotice(`No changes needed for ${registrationId} (already up to date).`);
+      } else {
+        setNotice(`Updated ${registrationId} and synchronized with Google Sheets.`);
+      }
       if (selected?.registrationId === registrationId) {
         setSelected(json.record);
       }
       await loadRegistrations();
     } catch {
       setDataError("Network error updating registration.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleResync = async (registrationId: string) => {
+    setUpdatingId(registrationId);
+    setDataError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(
+        `/api/admin/registrations/${encodeURIComponent(registrationId)}/sync`,
+        { method: "POST" }
+      );
+      if (res.status === 401) {
+        setAuthenticated(false);
+        return;
+      }
+      const json = (await res.json()) as {
+        ok?: boolean;
+        record?: RegistrationRecord;
+        auditWarning?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.record) {
+        setDataError(json.error || "Verification synchronization retry failed.");
+        return;
+      }
+      if (json.auditWarning) {
+        setDataError(json.auditWarning);
+      } else {
+        setNotice(`Verification sync completed for ${registrationId}.`);
+      }
+      if (selected?.registrationId === registrationId) {
+        setSelected(json.record);
+      }
+      await loadRegistrations();
+    } catch {
+      setDataError("Network error retrying verification synchronization.");
     } finally {
       setUpdatingId(null);
     }
@@ -651,24 +706,58 @@ export function AdminDashboard() {
                         </select>
                       </td>
                       <td className="px-4 py-3">
-                        <select
-                          aria-label={`Registration status for ${rec.studentName}`}
-                          disabled={busy}
-                          value={rec.registrationStatus}
-                          onChange={(e) =>
-                            handleUpdate(rec.registrationId, {
-                              registrationStatus: e.target
-                                .value as RegistrationStatus,
-                            })
-                          }
-                          className="h-8 rounded-md border border-[var(--border-default)] bg-input-surface px-2 text-xs text-ink-primary focus:border-accent-cyan focus:outline-none disabled:opacity-50"
-                        >
-                          {REGISTRATION_STATUSES.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="flex flex-col gap-1">
+                          <select
+                            aria-label={`Registration status for ${rec.studentName}`}
+                            disabled={busy}
+                            value={rec.registrationStatus}
+                            onChange={(e) =>
+                              handleUpdate(rec.registrationId, {
+                                registrationStatus: e.target
+                                  .value as RegistrationStatus,
+                              })
+                            }
+                            className="h-8 rounded-md border border-[var(--border-default)] bg-input-surface px-2 text-xs text-ink-primary focus:border-accent-cyan focus:outline-none disabled:opacity-50"
+                          >
+                            {REGISTRATION_STATUSES.map((s) => (
+                              <option
+                                key={s}
+                                value={s}
+                                disabled={
+                                  !isAllowedStatusTransition(
+                                    rec.registrationStatus,
+                                    s
+                                  )
+                                }
+                              >
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                          {rec.syncStatus && rec.syncStatus !== "N/A" && (
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={
+                                  rec.syncStatus === "Synced"
+                                    ? "text-[11px] font-medium text-[var(--status-success)]"
+                                    : "text-[11px] font-medium text-[var(--status-warning)]"
+                                }
+                              >
+                                {rec.syncStatus}
+                              </span>
+                              {rec.syncStatus.startsWith("Pending") && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => handleResync(rec.registrationId)}
+                                  className="text-[11px] font-semibold text-accent-cyan underline hover:opacity-80 disabled:opacity-50"
+                                >
+                                  Retry
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
@@ -751,7 +840,7 @@ export function AdminDashboard() {
                 <dt className="text-xs text-ink-muted">Mobile Number</dt>
                 <dd className="mt-0.5 tabular-nums">{selected.mobile}</dd>
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <dt className="text-xs text-ink-muted">Registration Date</dt>
                 <dd className="mt-0.5 tabular-nums">
                   {selected.registrationDate
@@ -759,33 +848,97 @@ export function AdminDashboard() {
                     : "—"}
                 </dd>
               </div>
+              <div>
+                <dt className="text-xs text-ink-muted">Verification Sync</dt>
+                <dd className="mt-0.5 font-medium">
+                  {selected.syncStatus || "N/A"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-ink-muted">Reviewed By</dt>
+                <dd className="mt-0.5 break-all">
+                  {selected.reviewedBy || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-ink-muted">Reviewed At</dt>
+                <dd className="mt-0.5 tabular-nums">
+                  {selected.reviewedAt
+                    ? new Date(selected.reviewedAt).toLocaleString("en-IN")
+                    : "—"}
+                </dd>
+              </div>
             </dl>
 
             <div className="mt-6 flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                disabled={updatingId === selected.registrationId}
-                onClick={() =>
-                  handleUpdate(selected.registrationId, {
-                    registrationStatus: "Approved",
-                  })
-                }
-                className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--status-success-bg)] px-4 text-sm font-medium text-[var(--status-success)] hover:opacity-90 disabled:opacity-50"
-              >
-                Approve Registration
-              </button>
-              <button
-                type="button"
-                disabled={updatingId === selected.registrationId}
-                onClick={() =>
-                  handleUpdate(selected.registrationId, {
-                    registrationStatus: "Rejected",
-                  })
-                }
-                className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--status-error-bg)] px-4 text-sm font-medium text-[var(--status-error)] hover:opacity-90 disabled:opacity-50"
-              >
-                Reject
-              </button>
+              {(selected.registrationStatus === "Pending" ||
+                selected.registrationStatus === "Registered") && (
+                <>
+                  <button
+                    type="button"
+                    disabled={updatingId === selected.registrationId}
+                    onClick={() =>
+                      handleUpdate(selected.registrationId, {
+                        registrationStatus: "Approved",
+                      })
+                    }
+                    className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--status-success-bg)] px-4 text-sm font-medium text-[var(--status-success)] hover:opacity-90 disabled:opacity-50"
+                  >
+                    Approve Registration
+                  </button>
+                  <button
+                    type="button"
+                    disabled={updatingId === selected.registrationId}
+                    onClick={() =>
+                      handleUpdate(selected.registrationId, {
+                        registrationStatus: "Rejected",
+                      })
+                    }
+                    className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--status-error-bg)] px-4 text-sm font-medium text-[var(--status-error)] hover:opacity-90 disabled:opacity-50"
+                  >
+                    Reject
+                  </button>
+                </>
+              )}
+              {selected.registrationStatus === "Approved" && (
+                <button
+                  type="button"
+                  disabled={updatingId === selected.registrationId}
+                  onClick={() =>
+                    handleUpdate(selected.registrationId, {
+                      registrationStatus: "Rejected",
+                    })
+                  }
+                  className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--status-error-bg)] px-4 text-sm font-medium text-[var(--status-error)] hover:opacity-90 disabled:opacity-50"
+                >
+                  Revoke Approval
+                </button>
+              )}
+              {selected.registrationStatus === "Rejected" && (
+                <button
+                  type="button"
+                  disabled={updatingId === selected.registrationId}
+                  onClick={() =>
+                    handleUpdate(selected.registrationId, {
+                      registrationStatus: "Pending",
+                    })
+                  }
+                  className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--status-warning-bg)] px-4 text-sm font-medium text-[var(--status-warning)] hover:opacity-90 disabled:opacity-50"
+                >
+                  Reconsider (Set Pending)
+                </button>
+              )}
+              {selected.syncStatus &&
+                selected.syncStatus.startsWith("Pending") && (
+                  <button
+                    type="button"
+                    disabled={updatingId === selected.registrationId}
+                    onClick={() => handleResync(selected.registrationId)}
+                    className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--border-default)] bg-surface-2 px-4 text-sm font-medium text-accent-cyan hover:opacity-90 disabled:opacity-50"
+                  >
+                    Retry Sync
+                  </button>
+                )}
               <button
                 type="button"
                 disabled={updatingId === selected.registrationId}

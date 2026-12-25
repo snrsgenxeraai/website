@@ -8,9 +8,16 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { AlertCircle, ArrowRight, X } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, X } from "lucide-react";
 import { APPROVED_PRICING } from "@/lib/constants/brand";
 import { COURSE_PROGRAMS, INTERNSHIP_TRACKS } from "@/lib/constants/programs";
+import {
+  ACADEMIC_YEARS,
+  normalizeCollegeKey,
+  normalizeRollNumber,
+  validateRegistrationInput,
+} from "@/lib/registration/validation";
+import { evaluateEnrollPaymentEligibility } from "@/lib/registration/payment-eligibility";
 import { PaymentStep } from "@/components/payment/PaymentStep";
 
 interface EnrollModalContextValue {
@@ -19,6 +26,14 @@ interface EnrollModalContextValue {
 }
 
 type EnrollStep = "details" | "payment";
+
+interface PersistedRegistration {
+  registrationId?: string;
+  registrationStatus: string;
+  paymentStatus: string;
+  syncStatus: "synced" | "queued";
+  dedupKey: string;
+}
 
 const EnrollModalContext = createContext<EnrollModalContextValue | null>(null);
 
@@ -58,22 +73,37 @@ export function EnrollModalProvider({
   const [fullName, setFullName] = useState("");
   const [rollNumber, setRollNumber] = useState("");
   const [collegeName, setCollegeName] = useState("");
+  const [department, setDepartment] = useState("");
+  const [academicYear, setAcademicYear] = useState("");
+  const [email, setEmail] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
 
   const [step, setStep] = useState<EnrollStep>("details");
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [duplicateInfo, setDuplicateInfo] = useState<{
+    id?: string;
+    status?: string;
+  } | null>(null);
+  const [persistedRegistration, setPersistedRegistration] =
+    useState<PersistedRegistration | null>(null);
 
   const openEnrollModal = useCallback((preselectedProgram?: string) => {
     setSelectedProgram(preselectedProgram || "");
     setStep("details");
     setError(null);
+    setDuplicateInfo(null);
+    setPersistedRegistration(null);
     setIsOpen(true);
   }, []);
 
   const closeEnrollModal = useCallback(() => {
     setIsOpen(false);
     setStep("details");
+    setSubmitting(false);
     setError(null);
+    setDuplicateInfo(null);
+    setPersistedRegistration(null);
   }, []);
 
   useEffect(() => {
@@ -86,40 +116,107 @@ export function EnrollModalProvider({
     }
   }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
+    setDuplicateInfo(null);
 
-    const name = fullName.trim();
-    const normalizedRoll = rollNumber.trim().replace(/\s+/g, "").toUpperCase();
-    const college = collegeName.trim();
-    const program = selectedProgram.trim();
-    const mobile = mobileNumber.replace(/[\s-]/g, "");
+    const parsed = validateRegistrationInput({
+      studentName: fullName,
+      rollNumber,
+      collegeName,
+      department,
+      academicYear,
+      email,
+      mobile: mobileNumber,
+      internshipDomain: selectedProgram,
+    });
 
-    if (name.length < 2) {
-      setError("Please enter your full name (minimum 2 characters).");
-      return;
-    }
-    if (!/^[A-Z0-9][A-Z0-9/_-]{2,31}$/.test(normalizedRoll)) {
-      setError("Please enter a valid roll number (3–32 letters or digits).");
-      return;
-    }
-    if (college.length < 2) {
-      setError("Please enter your college name.");
-      return;
-    }
-    if (!program) {
-      setError("Please select an internship or course.");
-      return;
-    }
-    if (!/^(?:\+?91)?[6-9]\d{9}$/.test(mobile)) {
-      setError("Please enter a valid 10-digit Indian mobile number.");
+    if (!parsed.ok) {
+      setError(parsed.error);
       return;
     }
 
-    // Independent registration flow — proceed directly to PhonePe payment step.
-    setStep("payment");
-    dialogRef.current?.scrollTo({ top: 0 });
+    const dedupKey = `${normalizeCollegeKey(parsed.data.collegeName)}|${normalizeRollNumber(parsed.data.rollNumber)}`;
+    if (persistedRegistration && persistedRegistration.dedupKey === dedupKey) {
+      // Already persisted in this modal session; reuse record without duplicate POST.
+      setStep("payment");
+      dialogRef.current?.scrollTo({ top: 0 });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+
+      const json = (await res.json()) as {
+        ok?: boolean;
+        syncStatus?: "synced" | "queued";
+        error?: string;
+        code?: string;
+        existingRegistrationId?: string;
+        existingStatus?: string;
+        data?: {
+          registrationId?: string;
+          registrationStatus?: string;
+          paymentStatus?: string;
+        };
+      };
+
+      if (!res.ok || !json.ok || !json.data) {
+        if (res.status === 409 || json.code === "DUPLICATE_REGISTRATION") {
+          setDuplicateInfo({
+            id: json.existingRegistrationId,
+            status: json.existingStatus,
+          });
+        }
+        setError(
+          json.error ||
+            "Unable to save your registration right now. Please try again."
+        );
+        return;
+      }
+
+      const eligibility = evaluateEnrollPaymentEligibility({
+        httpStatus: res.status,
+        syncStatus: json.syncStatus,
+        registrationId: json.data.registrationId,
+        registrationStatus: json.data.registrationStatus,
+        paymentStatus: json.data.paymentStatus,
+      });
+
+      if (!eligibility.eligible) {
+        if (eligibility.registrationId) {
+          setDuplicateInfo({
+            id: eligibility.registrationId,
+            status: eligibility.statusLabel,
+          });
+        }
+        setError(eligibility.message);
+        return;
+      }
+
+      setPersistedRegistration({
+        registrationId: eligibility.registrationId,
+        registrationStatus: eligibility.registrationStatus,
+        paymentStatus: eligibility.paymentStatus,
+        syncStatus: "synced",
+        dedupKey,
+      });
+      setStep("payment");
+      dialogRef.current?.scrollTo({ top: 0 });
+    } catch {
+      setError(
+        "Network error while saving your registration. Please check your connection and try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -166,10 +263,14 @@ export function EnrollModalProvider({
           </div>
 
           <div className="mt-6">
-            {step === "payment" ? (
+            {step === "payment" && persistedRegistration ? (
               <PaymentStep
                 selectedProgram={selectedProgram}
                 programKind={getProgramKind(selectedProgram)}
+                registrationId={persistedRegistration.registrationId}
+                registrationStatus={persistedRegistration.registrationStatus}
+                paymentStatus={persistedRegistration.paymentStatus}
+                syncStatus={persistedRegistration.syncStatus}
                 onEditDetails={() => {
                   setStep("details");
                   setError(null);
@@ -239,6 +340,26 @@ export function EnrollModalProvider({
 
                 <div>
                   <label
+                    htmlFor="enroll-modal-email"
+                    className="mb-1.5 block text-sm font-medium text-ink-primary"
+                  >
+                    Email Address{" "}
+                    <span className="text-[var(--status-error)]">*</span>
+                  </label>
+                  <input
+                    id="enroll-modal-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="student@example.com"
+                    required
+                    className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
                     htmlFor="enroll-modal-college"
                     className="mb-1.5 block text-sm font-medium text-ink-primary"
                   >
@@ -255,6 +376,50 @@ export function EnrollModalProvider({
                     required
                     className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="enroll-modal-department"
+                      className="mb-1.5 block text-sm font-medium text-ink-primary"
+                    >
+                      Department{" "}
+                      <span className="text-[var(--status-error)]">*</span>
+                    </label>
+                    <input
+                      id="enroll-modal-department"
+                      type="text"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      placeholder="e.g., CSE, ECE, AI & ML"
+                      required
+                      className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary placeholder:text-ink-muted focus:border-[var(--border-focus)] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="enroll-modal-year"
+                      className="mb-1.5 block text-sm font-medium text-ink-primary"
+                    >
+                      Academic Year{" "}
+                      <span className="text-[var(--status-error)]">*</span>
+                    </label>
+                    <select
+                      id="enroll-modal-year"
+                      value={academicYear}
+                      onChange={(e) => setAcademicYear(e.target.value)}
+                      required
+                      className="h-11 w-full rounded-lg border border-[var(--border-default)] bg-input-surface px-3.5 text-base text-ink-primary focus:border-[var(--border-focus)] focus:outline-none"
+                    >
+                      <option value="">Select year</option>
+                      {ACADEMIC_YEARS.map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div>
@@ -306,16 +471,36 @@ export function EnrollModalProvider({
                       className="mt-0.5 h-4 w-4 shrink-0"
                       aria-hidden="true"
                     />
-                    <span>{error}</span>
+                    <div className="space-y-1">
+                      <p>{error}</p>
+                      {duplicateInfo?.id && (
+                        <p className="font-mono text-xs">
+                          Existing ID: {duplicateInfo.id}
+                          {duplicateInfo.status
+                            ? ` (${duplicateInfo.status})`
+                            : ""}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
 
                 <button
                   type="submit"
-                  className="specular-btn inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white hover:bg-accent-blue-hover"
+                  disabled={submitting}
+                  className="specular-btn inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-blue px-5 text-base font-medium text-white hover:bg-accent-blue-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Continue to Payment
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Saving Registration...
+                    </>
+                  ) : (
+                    <>
+                      Continue to Payment
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </>
+                  )}
                 </button>
 
                 <p className="text-center text-xs leading-relaxed text-ink-muted">

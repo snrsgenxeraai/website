@@ -1,102 +1,160 @@
-import crypto from "crypto";
 import { cookies } from "next/headers";
+import {
+  checkAdminAccountSession,
+  isSheetsConfigured,
+} from "./sheets-client";
+import {
+  createSessionToken,
+  hashPassword,
+  isSessionSecretConfigured,
+  safeEqual,
+  verifyPasswordAgainstHash,
+  verifySessionToken,
+  type AdminRole,
+  type AdminSessionClaims,
+} from "./admin-crypto";
+
+export {
+  createSessionToken,
+  hashPassword,
+  isSessionSecretConfigured,
+  safeEqual,
+  verifyPasswordAgainstHash,
+  verifySessionToken,
+  type AdminRole,
+  type AdminSessionClaims,
+};
 
 export const ADMIN_COOKIE_NAME = "snrs_gxa_admin_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 8; // 8 hours
 
-export function safeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, "utf8");
-  const bufB = Buffer.from(b, "utf8");
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+export function isBootstrapAdminConfigured(): boolean {
+  return Boolean(
+    process.env.ADMIN_EMAIL &&
+      (process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD)
+  );
 }
 
 export function isAdminConfigured(): boolean {
   return Boolean(
-    process.env.ADMIN_EMAIL &&
-      (process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD) &&
-      process.env.ADMIN_SESSION_SECRET &&
-      process.env.ADMIN_SESSION_SECRET.length >= 24
+    isSessionSecretConfigured() &&
+      (isSheetsConfigured() || isBootstrapAdminConfigured())
   );
 }
 
-function verifyPassword(provided: string): boolean {
-  const hashSpec = process.env.ADMIN_PASSWORD_HASH;
-  if (hashSpec && hashSpec.startsWith("scrypt:")) {
-    // Format: scrypt:<salt_hex>:<derived_key_hex>
-    const parts = hashSpec.split(":");
-    if (parts.length !== 3) return false;
-    const salt = Buffer.from(parts[1], "hex");
-    const expected = Buffer.from(parts[2], "hex");
-    if (salt.length === 0 || expected.length === 0) return false;
-    const derived = crypto.scryptSync(provided, salt, expected.length);
-    return crypto.timingSafeEqual(derived, expected);
+export function getBootstrapSuperAdminConfig(): {
+  email: string;
+  displayName: string;
+  passwordHash: string;
+} | null {
+  const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  if (!email) return null;
+  const hashEnv = (process.env.ADMIN_PASSWORD_HASH || "").trim();
+  if (hashEnv.startsWith("scrypt:")) {
+    return { email, displayName: "Super Admin", passwordHash: hashEnv };
   }
-
   const plainEnv = process.env.ADMIN_PASSWORD;
   if (plainEnv) {
-    return safeEqual(provided, plainEnv);
+    return {
+      email,
+      displayName: "Super Admin",
+      passwordHash: hashPassword(plainEnv),
+    };
   }
-  return false;
+  return null;
 }
 
-export function verifyAdminCredentials(email: string, password: string): boolean {
+export function verifyEnvBootstrapCredentials(
+  email: string,
+  password: string
+): boolean {
   const expectedEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
-  if (!expectedEmail || !isAdminConfigured()) return false;
-  const emailOk = safeEqual(email.trim().toLowerCase(), expectedEmail);
-  const passOk = verifyPassword(password);
-  return emailOk && passOk;
-}
-
-function signPayload(payloadB64: string): string {
-  const secret = process.env.ADMIN_SESSION_SECRET || "";
-  return crypto
-    .createHmac("sha256", secret)
-    .update(payloadB64)
-    .digest("base64url");
-}
-
-export function createSessionToken(email: string): string {
-  const payload = JSON.stringify({
-    email: email.trim().toLowerCase(),
-    exp: Date.now() + SESSION_TTL_MS,
-    nonce: crypto.randomBytes(8).toString("hex"),
-  });
-  const payloadB64 = Buffer.from(payload, "utf8").toString("base64url");
-  const sig = signPayload(payloadB64);
-  return `${payloadB64}.${sig}`;
-}
-
-export function verifySessionToken(
-  token: string | undefined
-): { valid: true; email: string } | { valid: false } {
-  if (!token || !isAdminConfigured()) return { valid: false };
-  const parts = token.split(".");
-  if (parts.length !== 2) return { valid: false };
-  const [payloadB64, sig] = parts;
-  const expectedSig = signPayload(payloadB64);
-  if (!safeEqual(sig, expectedSig)) return { valid: false };
-
-  try {
-    const parsed = JSON.parse(
-      Buffer.from(payloadB64, "base64url").toString("utf8")
-    ) as { email?: string; exp?: number };
-    if (!parsed.email || typeof parsed.exp !== "number") return { valid: false };
-    if (Date.now() > parsed.exp) return { valid: false };
-    return { valid: true, email: parsed.email };
-  } catch {
-    return { valid: false };
+  if (!expectedEmail || !isBootstrapAdminConfigured()) return false;
+  if (!safeEqual(email.trim().toLowerCase(), expectedEmail)) return false;
+  const hashSpec = (process.env.ADMIN_PASSWORD_HASH || "").trim();
+  if (hashSpec.startsWith("scrypt:")) {
+    return verifyPasswordAgainstHash(password, hashSpec);
   }
+  const plainEnv = process.env.ADMIN_PASSWORD;
+  return Boolean(plainEnv && safeEqual(password, plainEnv));
 }
 
 export async function getAdminSession(): Promise<
-  { authenticated: true; email: string } | { authenticated: false }
+  | ({ authenticated: true } & AdminSessionClaims)
+  | { authenticated: false }
 > {
   const store = await cookies();
   const token = store.get(ADMIN_COOKIE_NAME)?.value;
-  const result = verifySessionToken(token);
-  if (!result.valid) return { authenticated: false };
-  return { authenticated: true, email: result.email };
+  const verified = verifySessionToken(token);
+  if (!verified.valid) return { authenticated: false };
+
+  const { claims } = verified;
+
+  if (!isSheetsConfigured()) {
+    return { authenticated: false };
+  }
+
+  const check = await checkAdminAccountSession(claims.adminId);
+  if (!check.ok || !check.data.found || !check.data.account) {
+    return { authenticated: false };
+  }
+
+  const acc = check.data.account;
+  if (
+    acc.status !== "active" ||
+    acc.tokenVersion !== claims.tokenVersion ||
+    acc.role !== claims.role ||
+    acc.email.toLowerCase() !== claims.email.toLowerCase()
+  ) {
+    return { authenticated: false };
+  }
+
+  return {
+    authenticated: true,
+    adminId: acc.adminId,
+    email: acc.email,
+    role: acc.role,
+    tokenVersion: acc.tokenVersion,
+  };
+}
+
+export async function requireAdmin(): Promise<
+  | { ok: true; session: AdminSessionClaims }
+  | { ok: false; status: 401; error: string }
+> {
+  const session = await getAdminSession();
+  if (!session.authenticated) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Unauthorized administrator access.",
+    };
+  }
+  return {
+    ok: true,
+    session: {
+      adminId: session.adminId,
+      email: session.email,
+      role: session.role,
+      tokenVersion: session.tokenVersion,
+    },
+  };
+}
+
+export async function requireSuperAdmin(): Promise<
+  | { ok: true; session: AdminSessionClaims }
+  | { ok: false; status: 401 | 403; error: string }
+> {
+  const auth = await requireAdmin();
+  if (!auth.ok) return auth;
+  if (auth.session.role !== "super_admin") {
+    return {
+      ok: false,
+      status: 403,
+      error: "Forbidden: Super Admin privileges are required.",
+    };
+  }
+  return auth;
 }
 
 export function buildAdminCookieOptions(maxAgeSeconds = SESSION_TTL_MS / 1000) {

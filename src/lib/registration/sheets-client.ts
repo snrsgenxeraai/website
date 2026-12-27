@@ -5,12 +5,20 @@ import type {
   RegistrationRecord,
   RegistrationStatus,
 } from "./validation";
+import {
+  sanitizeAuditMetadata,
+  type CompanyAuditAction,
+  type CompanyAuditEntry,
+  type CompanyAuditOutcome,
+} from "./audit";
 
 export type SheetsErrorCode =
   | "SHEETS_NOT_CONFIGURED"
   | "SHEETS_UNAVAILABLE"
   | "DUPLICATE_REGISTRATION"
   | "DUPLICATE_APPROVED_ROLL"
+  | "DUPLICATE_ADMIN_EMAIL"
+  | "LAST_SUPER_ADMIN_PROTECTED"
   | "INVALID_TRANSITION"
   | "SYNC_FAILED"
   | "REVOKE_FAILED"
@@ -212,6 +220,7 @@ export async function updateRegistrationInSheet(
     paymentStatus?: PaymentStatus;
     registrationStatus?: RegistrationStatus;
     reviewedBy?: string;
+    actorAdminId?: string;
   }
 ): Promise<SheetsResult<AdminMutationPayload>> {
   return callAppsScript<AdminMutationPayload>({
@@ -223,11 +232,142 @@ export async function updateRegistrationInSheet(
 
 export async function resyncRegistrationInSheet(
   registrationId: string,
-  reviewedBy: string
+  reviewedBy: string,
+  actorAdminId?: string
 ): Promise<SheetsResult<AdminMutationPayload>> {
   return callAppsScript<AdminMutationPayload>({
     action: "admin_resync",
     registrationId,
     reviewedBy,
+    actorAdminId,
+  });
+}
+
+export type AdminRole = "super_admin" | "admin";
+export type AdminAccountStatus = "active" | "deactivated" | "removed";
+
+export interface PublicAdminAccount {
+  adminId: string;
+  email: string;
+  displayName: string;
+  role: AdminRole;
+  status: AdminAccountStatus;
+  tokenVersion: number;
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface ServerAdminAuthAccount extends PublicAdminAccount {
+  passwordHash: string;
+}
+
+export async function lookupAdminAccountForLogin(params: {
+  email: string;
+  bootstrapEmail?: string;
+  bootstrapDisplayName?: string;
+  bootstrapPasswordHash?: string;
+}): Promise<SheetsResult<{ found: boolean; account?: ServerAdminAuthAccount }>> {
+  return callAppsScript<{ found: boolean; account?: ServerAdminAuthAccount }>({
+    action: "admin_auth_lookup",
+    ...params,
+  });
+}
+
+export async function checkAdminAccountSession(
+  adminId: string
+): Promise<SheetsResult<{ found: boolean; account?: PublicAdminAccount }>> {
+  return callAppsScript<{ found: boolean; account?: PublicAdminAccount }>({
+    action: "admin_session_check",
+    adminId,
+  });
+}
+
+export async function listAdminAccountsFromSheet(): Promise<
+  SheetsResult<{ accounts: PublicAdminAccount[] }>
+> {
+  return callAppsScript<{ accounts: PublicAdminAccount[] }>({
+    action: "admin_account_list",
+  });
+}
+
+export async function createAdminAccountInSheet(params: {
+  email: string;
+  displayName: string;
+  role: AdminRole;
+  passwordHash: string;
+  actorEmail: string;
+  actorAdminId?: string;
+}): Promise<SheetsResult<{ account: PublicAdminAccount; auditWarning?: string }>> {
+  return callAppsScript<{ account: PublicAdminAccount; auditWarning?: string }>({
+    action: "admin_account_create",
+    ...params,
+  });
+}
+
+export async function updateAdminAccountInSheet(params: {
+  adminId: string;
+  actorEmail: string;
+  actorAdminId?: string;
+  role?: AdminRole;
+  status?: "active" | "deactivated";
+  displayName?: string;
+  passwordHash?: string;
+}): Promise<SheetsResult<{ account: PublicAdminAccount; auditWarning?: string }>> {
+  return callAppsScript<{ account: PublicAdminAccount; auditWarning?: string }>({
+    action: "admin_account_update",
+    ...params,
+  });
+}
+
+export async function removeAdminAccountInSheet(
+  adminId: string,
+  actorEmail: string,
+  actorAdminId?: string
+): Promise<SheetsResult<{ adminId: string; auditWarning?: string }>> {
+  return callAppsScript<{ adminId: string; auditWarning?: string }>({
+    action: "admin_account_remove",
+    adminId,
+    actorEmail,
+    actorAdminId,
+  });
+}
+
+export async function appendCompanyAuditLog(entry: {
+  adminId: string;
+  adminEmail: string;
+  action: CompanyAuditAction;
+  targetType: string;
+  targetId?: string;
+  outcome: CompanyAuditOutcome;
+  metadata?: Record<string, unknown> | string;
+}): Promise<SheetsResult<{ eventId: string }>> {
+  return callAppsScript<{ eventId: string }>({
+    action: "audit_log_append",
+    entry: {
+      timestamp: new Date().toISOString(),
+      adminId: entry.adminId,
+      adminEmail: entry.adminEmail,
+      action: entry.action,
+      targetType: entry.targetType,
+      targetId: entry.targetId || "",
+      outcome: entry.outcome,
+      metadata: sanitizeAuditMetadata(entry.metadata),
+    },
+  });
+}
+
+export async function listCompanyAuditLogs(params: {
+  filterAdminId?: string;
+  filterAction?: string;
+  filterOutcome?: string;
+  filterEmail?: string;
+  search?: string;
+  limit?: number;
+}): Promise<SheetsResult<{ entries: CompanyAuditEntry[] }>> {
+  return callAppsScript<{ entries: CompanyAuditEntry[] }>({
+    action: "audit_log_list",
+    ...params,
   });
 }

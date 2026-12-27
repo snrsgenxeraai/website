@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/registration/security";
-import { listRegistrationsFromSheet } from "@/lib/registration/sheets-client";
+import { requireAdmin } from "@/lib/registration/security";
+import {
+  appendCompanyAuditLog,
+  listRegistrationsFromSheet,
+} from "@/lib/registration/sheets-client";
 import { escapeCsvCell } from "@/lib/registration/validation";
 import { buildRegistrationsXlsx } from "@/lib/registration/xlsx-export";
 
@@ -22,11 +25,11 @@ const HEADERS = [
 ];
 
 export async function GET(request: Request) {
-  const session = await getAdminSession();
-  if (!session.authenticated) {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
     return NextResponse.json(
-      { ok: false, error: "Unauthorized administrator access." },
-      { status: 401 }
+      { ok: false, error: auth.error },
+      { status: auth.status }
     );
   }
 
@@ -46,6 +49,32 @@ export async function GET(request: Request) {
 
   if (format === "xlsx") {
     const buffer = buildRegistrationsXlsx(records);
+    let auditOk = false;
+    try {
+      const auditRes = await appendCompanyAuditLog({
+        adminId: auth.session.adminId,
+        adminEmail: auth.session.email,
+        action: "EXPORT_XLSX",
+        targetType: "registrations_export",
+        targetId: "xlsx",
+        outcome: "SUCCESS",
+        metadata: { format: "xlsx", count: records.length },
+      });
+      auditOk = auditRes.ok;
+    } catch {
+      auditOk = false;
+    }
+    if (!auditOk) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "AUDIT_WRITE_FAILED",
+          error: "Export aborted because mandatory audit logging failed.",
+        },
+        { status: 503 }
+      );
+    }
+
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
@@ -81,6 +110,32 @@ export async function GET(request: Request) {
 
   // UTF-8 BOM ensures Excel opens Unicode characters (e.g., ₹ / en-dash) cleanly
   const csv = "\uFEFF" + lines.join("\r\n");
+
+  let auditOk = false;
+  try {
+    const auditRes = await appendCompanyAuditLog({
+      adminId: auth.session.adminId,
+      adminEmail: auth.session.email,
+      action: "EXPORT_CSV",
+      targetType: "registrations_export",
+      targetId: "csv",
+      outcome: "SUCCESS",
+      metadata: { format: "csv", count: records.length },
+    });
+    auditOk = auditRes.ok;
+  } catch {
+    auditOk = false;
+  }
+  if (!auditOk) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AUDIT_WRITE_FAILED",
+        error: "Export aborted because mandatory audit logging failed.",
+      },
+      { status: 503 }
+    );
+  }
 
   return new NextResponse(csv, {
     status: 200,

@@ -343,6 +343,14 @@ export const StaggeredMenu = ({
   const closeMenu = useCallback(
     (restoreFocus = false) => {
       if (!openRef.current) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (activeEl && panelRef.current?.contains(activeEl)) {
+        if (restoreFocus) {
+          toggleBtnRef.current?.focus();
+        } else {
+          activeEl.blur();
+        }
+      }
       openRef.current = false;
       setOpen(false);
       onMenuClose?.();
@@ -367,6 +375,12 @@ export const StaggeredMenu = ({
       playOpen();
       animateIcon(true);
       animateColor(true);
+      requestAnimationFrame(() => {
+        const firstFocusable = panelRef.current?.querySelector<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        firstFocusable?.focus();
+      });
     } else {
       closeMenu(false);
     }
@@ -379,6 +393,30 @@ export const StaggeredMenu = ({
       if (event.key === 'Escape') {
         event.preventDefault();
         closeMenu(true);
+        return;
+      }
+      if (event.key === 'Tab' && panelRef.current) {
+        const panelFocusables = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+        const focusables = toggleBtnRef.current
+          ? [toggleBtnRef.current, ...panelFocusables]
+          : panelFocusables;
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (event.shiftKey) {
+          if (!active || active === first || !focusables.includes(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !focusables.includes(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 

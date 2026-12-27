@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Shield } from "lucide-react";
 import { BRAND } from "@/lib/constants/brand";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StaggeredMenu } from "@/components/ui/StaggeredMenu";
@@ -31,6 +31,7 @@ const STAGGERED_SOCIALS = [
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [adminAuthenticated, setAdminAuthenticated] = useState(false);
   const { openEnrollModal } = useEnrollModal();
 
   useEffect(() => {
@@ -39,6 +40,22 @@ export function Navbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    let active = true;
+    fetch("/api/admin/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { ok?: boolean; authenticated?: boolean } | null) => {
+        if (active && json) {
+          setAdminAuthenticated(Boolean(json.ok && json.authenticated));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [menuOpen]);
 
   return (
     <header
@@ -63,18 +80,31 @@ export function Navbar() {
             onMenuOpen={() => setMenuOpen(true)}
             onMenuClose={() => setMenuOpen(false)}
             panelFooter={(close) => (
-              <div className="md:hidden">
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    openEnrollModal();
-                  }}
-                  className="specular-btn inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-4 text-base font-medium text-white hover:bg-accent-blue-hover"
+              <div className="space-y-2.5">
+                <div className="md:hidden">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      openEnrollModal();
+                    }}
+                    className="specular-btn inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-4 text-base font-medium text-white hover:bg-accent-blue-hover"
+                  >
+                    Enroll Now
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <Link
+                  href="/admin"
+                  onClick={() => close()}
+                  className="inline-flex min-h-[42px] w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-default)] bg-surface-1 px-3.5 text-sm font-medium text-ink-secondary transition-colors hover:border-[var(--border-strong)] hover:text-ink-primary"
                 >
-                  Enroll Now
+                  <span className="inline-flex items-center gap-2">
+                    <Shield className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
+                    {adminAuthenticated ? "Admin Dashboard" : "Admin Login"}
+                  </span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </Link>
               </div>
             )}
           />

@@ -25,7 +25,11 @@ export async function POST(
     );
   }
 
-  const result = await resyncRegistrationInSheet(registrationId, session.email);
+  const result = await resyncRegistrationInSheet(
+    registrationId,
+    session.email,
+    session.adminId
+  );
   if (!result.ok) {
     const status =
       result.code === "NOT_FOUND"

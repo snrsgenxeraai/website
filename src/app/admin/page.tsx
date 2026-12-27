@@ -13,7 +13,7 @@ export default function AdminPage() {
   return (
     <div id="top" className="min-h-screen bg-canvas text-ink-primary">
       <Navbar />
-      <main className="px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
+      <main className="px-4 pb-28 pt-24 sm:px-6 sm:pb-24 sm:pt-32 lg:px-8">
         <div className="mx-auto max-w-[1440px]">
           <div className="mb-8">
             <p className="font-mono text-xs font-medium tracking-[0.1em] text-accent-cyan uppercase">

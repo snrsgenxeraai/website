@@ -48,7 +48,11 @@ export async function PATCH(
     paymentStatus?: PaymentStatus;
     registrationStatus?: RegistrationStatus;
     reviewedBy?: string;
-  } = {};
+    actorAdminId?: string;
+  } = {
+    reviewedBy: session.email,
+    actorAdminId: session.adminId,
+  };
 
   if (body.paymentStatus !== undefined) {
     if (!isPaymentStatus(body.paymentStatus)) {
@@ -68,8 +72,6 @@ export async function PATCH(
       );
     }
     updates.registrationStatus = body.registrationStatus;
-    // Never trust client-supplied reviewer identity; derive strictly from server session.
-    updates.reviewedBy = session.email;
   }
 
   if (!updates.paymentStatus && !updates.registrationStatus) {

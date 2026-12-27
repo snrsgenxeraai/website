@@ -27,7 +27,37 @@
 const DEFAULT_SHEET_NAME = "Registrations";
 const IDEMPOTENCY_SHEET_NAME = "IdempotencyLog";
 const REVIEW_AUDIT_SHEET_NAME = "ReviewAuditLog";
+const COMPANY_AUDIT_SHEET_NAME = "CompanyAuditLog";
+const ADMIN_ACCOUNTS_SHEET_NAME = "AdminAccounts";
 const DEFAULT_APPROVED_SHEET_NAME = "Approved_Registrations";
+
+const COMPANY_AUDIT_HEADERS = [
+  "Event ID",
+  "Timestamp",
+  "Admin ID",
+  "Admin Email",
+  "Action",
+  "Target Type",
+  "Target ID",
+  "Outcome",
+  "Metadata",
+];
+
+const ADMIN_ROLES = ["super_admin", "admin"];
+const ADMIN_ACCOUNT_STATUSES = ["active", "deactivated", "removed"];
+const ADMIN_ACCOUNT_HEADERS = [
+  "Admin ID",
+  "Email",
+  "Display Name",
+  "Role",
+  "Status",
+  "Password Hash",
+  "Token Version",
+  "Created At",
+  "Created By",
+  "Updated At",
+  "Updated By",
+];
 
 const HEADERS = [
   "Registration ID",
@@ -188,6 +218,222 @@ function appendAuditLog(entry) {
       error: "Failed to persist ReviewAuditLog entry.",
     };
   }
+}
+
+function getCompanyAuditSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(COMPANY_AUDIT_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(COMPANY_AUDIT_SHEET_NAME);
+    sheet.appendRow(COMPANY_AUDIT_HEADERS);
+    sheet.setFrozenRows(1);
+    const headerRange = sheet.getRange(1, 1, 1, COMPANY_AUDIT_HEADERS.length);
+    headerRange.setFontWeight("bold");
+    headerRange.setBackground("#0A101D");
+    headerRange.setFontColor("#F2F6FC");
+    sheet.hideSheet();
+  } else if (sheet.getLastRow() === 0) {
+    sheet.appendRow(COMPANY_AUDIT_HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function sanitizeAuditObject(obj, depth) {
+  if (!obj || typeof obj !== "object" || depth > 3) return undefined;
+  if (Array.isArray(obj)) {
+    const arr = [];
+    for (let i = 0; i < Math.min(obj.length, 20); i++) {
+      const v = obj[i];
+      if (v === null || v === undefined) continue;
+      if (typeof v === "object") {
+        const nested = sanitizeAuditObject(v, depth + 1);
+        if (nested !== undefined) arr.push(nested);
+      } else if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+        arr.push(
+          typeof v === "string"
+            ? v.replace(/scrypt:[a-f0-9:]+/gi, "[REDACTED]").slice(0, 120)
+            : v
+        );
+      }
+    }
+    return arr;
+  }
+  const sensitivePattern =
+    /password|hash|secret|token|cookie|authorization|phone|mobile|roll|student|fullName|college|email/i;
+  const allowedSafeKeys = {
+    targetEmail: true,
+    role: true,
+    from: true,
+    to: true,
+    fromStatus: true,
+    toStatus: true,
+    fromPaymentStatus: true,
+    toPaymentStatus: true,
+    reason: true,
+    format: true,
+    count: true,
+    syncStatus: true,
+    paymentStatus: true,
+    registrationStatus: true,
+    previousRole: true,
+    removedCount: true,
+    method: true,
+  };
+  const safe = {};
+  const keys = Object.keys(obj);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const v = obj[k];
+    if (v === undefined || v === null) continue;
+    if (!allowedSafeKeys[k] && sensitivePattern.test(k)) continue;
+    if (typeof v === "object") {
+      const nested = sanitizeAuditObject(v, depth + 1);
+      if (nested !== undefined) safe[k] = nested;
+    } else if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+      safe[k] =
+        typeof v === "string"
+          ? v.replace(/scrypt:[a-f0-9:]+/gi, "[REDACTED]").slice(0, 120)
+          : v;
+    }
+  }
+  return safe;
+}
+
+function sanitizeAuditMetadataString(raw) {
+  if (raw === null || raw === undefined) return "";
+  let s = "";
+  if (typeof raw === "object") {
+    try {
+      const cleaned = sanitizeAuditObject(raw, 0);
+      s = cleaned ? JSON.stringify(cleaned) : "";
+    } catch (e) {
+      s = "";
+    }
+  } else {
+    s = String(raw).trim();
+  }
+  if (!s) return "";
+  s = s.replace(/scrypt:[a-f0-9:]+/gi, "[REDACTED]");
+  if (/passwordHash/i.test(s)) {
+    return "[REDACTED]";
+  }
+  if (s.length > 500) s = s.slice(0, 500);
+  return sanitizeCell(s);
+}
+
+function recordCompanyAudit(entry) {
+  try {
+    const sheet = getCompanyAuditSheet();
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let suffix = "";
+    for (let i = 0; i < 6; i++) {
+      suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    const eventId = `AUD-${Date.now().toString().slice(-6)}-${suffix}`;
+    const timestamp = String(entry.timestamp || new Date().toISOString());
+    const adminId = String(entry.adminId || "unknown").trim();
+    const adminEmail = String(entry.adminEmail || "").trim().toLowerCase();
+    const action = String(entry.action || "UNKNOWN").trim();
+    const targetType = String(entry.targetType || "system").trim();
+    const targetId = String(entry.targetId || "").trim();
+    const outcome = String(entry.outcome || "SUCCESS").trim();
+    const metadata = sanitizeAuditMetadataString(entry.metadata || "");
+
+    sheet.appendRow([
+      eventId,
+      timestamp,
+      sanitizeCell(adminId),
+      sanitizeCell(adminEmail),
+      sanitizeCell(action),
+      sanitizeCell(targetType),
+      sanitizeCell(targetId),
+      sanitizeCell(outcome),
+      metadata,
+    ]);
+    return { ok: true, eventId: eventId };
+  } catch (err) {
+    return {
+      ok: false,
+      error: "Failed to persist CompanyAuditLog entry.",
+    };
+  }
+}
+
+function handleAuditAppend(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const res = recordCompanyAudit(body.entry || {});
+    if (!res.ok) {
+      return jsonResponse({
+        ok: false,
+        code: "AUDIT_WRITE_FAILED",
+        error: res.error,
+      });
+    }
+    return jsonResponse({ ok: true, eventId: res.eventId });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleAuditList(body) {
+  const sheet = getCompanyAuditSheet();
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return jsonResponse({ ok: true, entries: [] });
+  }
+
+  const filterAdminId = String(body.filterAdminId || "").trim();
+  const filterAction = String(body.filterAction || "").trim();
+  const filterOutcome = String(body.filterOutcome || "").trim();
+  const filterEmail = String(body.filterEmail || "").trim().toLowerCase();
+  const search = String(body.search || "").trim().toLowerCase();
+  const rawLimit = parseInt(body.limit, 10);
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(500, rawLimit) : 200;
+
+  const rows = sheet
+    .getRange(2, 1, lastRow - 1, COMPANY_AUDIT_HEADERS.length)
+    .getValues();
+
+  const entries = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i];
+    const item = {
+      eventId: String(row[0] || ""),
+      timestamp:
+        row[1] instanceof Date ? row[1].toISOString() : String(row[1] || ""),
+      adminId: String(row[2] || ""),
+      adminEmail: String(row[3] || "").toLowerCase(),
+      action: String(row[4] || ""),
+      targetType: String(row[5] || ""),
+      targetId: String(row[6] || ""),
+      outcome: String(row[7] || ""),
+      metadata: String(row[8] || ""),
+    };
+
+    if (filterAdminId && item.adminId !== filterAdminId) continue;
+    if (filterAction && item.action !== filterAction) continue;
+    if (filterOutcome && item.outcome !== filterOutcome) continue;
+    if (filterEmail && item.adminEmail.indexOf(filterEmail) === -1) continue;
+    if (
+      search &&
+      item.eventId.toLowerCase().indexOf(search) === -1 &&
+      item.adminEmail.indexOf(search) === -1 &&
+      item.action.toLowerCase().indexOf(search) === -1 &&
+      item.targetId.toLowerCase().indexOf(search) === -1 &&
+      item.metadata.toLowerCase().indexOf(search) === -1
+    ) {
+      continue;
+    }
+
+    entries.push(item);
+    if (entries.length >= limit) break;
+  }
+
+  return jsonResponse({ ok: true, entries: entries });
 }
 
 function generateRegistrationId(existingIds) {
@@ -719,20 +965,19 @@ function handleAdminUpdate(body) {
       .getRange(targetRowIndex, 1, 1, HEADERS.length)
       .getValues()[0];
     const currentRecord = rowToRecord(currentRow);
-
-    if (paymentStatus !== undefined) {
-      sheet.getRange(targetRowIndex, 11).setValue(paymentStatus);
-    }
+    const actorAdminId = String(body.actorAdminId || "admin").trim();
 
     let syncWarning = "";
     let auditWarning = "";
     let deduplicated = false;
+    const nowIso = new Date().toISOString();
+    const rollNorm = normalizeRoll(currentRecord.rollNumber);
 
+    // Pre-validate registrationStatus transition & duplicate-roll constraints
+    // BEFORE mutating paymentStatus so rejected requests leave zero partial mutations.
     if (registrationStatus !== undefined) {
       const fromStatus = currentRecord.registrationStatus;
-      if (fromStatus === registrationStatus) {
-        deduplicated = true;
-      } else {
+      if (fromStatus !== registrationStatus) {
         if (!isAllowedStatusTransition(fromStatus, registrationStatus)) {
           return jsonResponse({
             ok: false,
@@ -746,10 +991,6 @@ function handleAdminUpdate(body) {
           });
         }
 
-        const nowIso = new Date().toISOString();
-        const rollNorm = normalizeRoll(currentRecord.rollNumber);
-
-        // Pre-check duplicate approved roll BEFORE mutating Registrations to Approved
         if (registrationStatus === "Approved") {
           try {
             const conflictingId = checkDuplicateApprovedRoll(rollNorm, registrationId);
@@ -783,7 +1024,35 @@ function handleAdminUpdate(body) {
             // Verification spreadsheet unreachable during pre-check; proceed and mark Pending Approval Sync
           }
         }
+      }
+    }
 
+    if (paymentStatus !== undefined) {
+      const prevPaymentStatus = currentRecord.paymentStatus;
+      sheet.getRange(targetRowIndex, 11).setValue(paymentStatus);
+      if (paymentStatus !== prevPaymentStatus) {
+        const payAudit = recordCompanyAudit({
+          timestamp: nowIso,
+          adminId: actorAdminId,
+          adminEmail: reviewedBy || String(body.actorEmail || ""),
+          action: "PAYMENT_UPDATED",
+          targetType: "registration",
+          targetId: registrationId,
+          outcome: "SUCCESS",
+          metadata: JSON.stringify({
+            fromPaymentStatus: prevPaymentStatus,
+            toPaymentStatus: paymentStatus,
+          }),
+        });
+        if (!payAudit.ok) auditWarning = payAudit.error;
+      }
+    }
+
+    if (registrationStatus !== undefined) {
+      const fromStatus = currentRecord.registrationStatus;
+      if (fromStatus === registrationStatus) {
+        deduplicated = true;
+      } else {
         const reviewAction =
           registrationStatus === "Approved"
             ? "Approved"
@@ -811,6 +1080,30 @@ function handleAdminUpdate(body) {
         });
         if (!reviewAudit.ok) {
           auditWarning = reviewAudit.error;
+        }
+        const companyAction =
+          registrationStatus === "Approved"
+            ? "REG_APPROVED"
+            : fromStatus === "Approved" && registrationStatus === "Rejected"
+            ? "REG_REVOKED"
+            : registrationStatus === "Rejected"
+            ? "REG_REJECTED"
+            : "REG_RECONSIDERED";
+        const compRevAudit = recordCompanyAudit({
+          timestamp: nowIso,
+          adminId: actorAdminId,
+          adminEmail: reviewedBy,
+          action: companyAction,
+          targetType: "registration",
+          targetId: registrationId,
+          outcome: "SUCCESS",
+          metadata: JSON.stringify({
+            fromStatus: fromStatus,
+            toStatus: registrationStatus,
+          }),
+        });
+        if (!compRevAudit.ok && !auditWarning) {
+          auditWarning = compRevAudit.error;
         }
 
         if (registrationStatus === "Approved") {
@@ -905,6 +1198,7 @@ function handleAdminResync(body) {
   try {
     const registrationId = String(body.registrationId || "").trim();
     const actor = String(body.reviewedBy || "").trim();
+    const actorAdminId = String(body.actorAdminId || "admin").trim();
     if (!registrationId || !actor) {
       return jsonResponse({
         ok: false,
@@ -967,6 +1261,22 @@ function handleAdminResync(body) {
           details: syncRes.error,
         });
         if (!failAudit.ok) auditWarning = failAudit.error;
+        const compResyncFail = recordCompanyAudit({
+          timestamp: nowIso,
+          adminId: actorAdminId,
+          adminEmail: actor,
+          action: "REG_RESYNC",
+          targetType: "registration",
+          targetId: registrationId,
+          outcome: "FAILED",
+          metadata: JSON.stringify({
+            syncStatus: "Pending Approval Sync",
+            reason: syncRes.code || "SYNC_FAILED",
+          }),
+        });
+        if (!compResyncFail.ok && !auditWarning) {
+          auditWarning = compResyncFail.error;
+        }
         return jsonResponse({
           ok: false,
           code: syncRes.code || "SYNC_FAILED",
@@ -990,6 +1300,17 @@ function handleAdminResync(body) {
         details: "Synchronized Approved_Registrations",
       });
       if (!okAudit.ok) auditWarning = okAudit.error;
+      const compResyncOk = recordCompanyAudit({
+        timestamp: nowIso,
+        adminId: actorAdminId,
+        adminEmail: actor,
+        action: "REG_RESYNC",
+        targetType: "registration",
+        targetId: registrationId,
+        outcome: "SUCCESS",
+        metadata: JSON.stringify({ syncStatus: "Synced" }),
+      });
+      if (!compResyncOk.ok && !auditWarning) auditWarning = compResyncOk.error;
     } else {
       // Pending, Registered, or Rejected: NEVER approve on retry; ensure revoked if needed
       const revokeRes = revokeApprovedRoll(registrationId);
@@ -1007,6 +1328,22 @@ function handleAdminResync(body) {
           details: revokeRes.error,
         });
         if (!failRevAudit.ok) auditWarning = failRevAudit.error;
+        const compRevokeFail = recordCompanyAudit({
+          timestamp: nowIso,
+          adminId: actorAdminId,
+          adminEmail: actor,
+          action: "REG_RESYNC",
+          targetType: "registration",
+          targetId: registrationId,
+          outcome: "FAILED",
+          metadata: JSON.stringify({
+            syncStatus: "Pending Revoke Sync",
+            reason: revokeRes.code || "REVOKE_FAILED",
+          }),
+        });
+        if (!compRevokeFail.ok && !auditWarning) {
+          auditWarning = compRevokeFail.error;
+        }
         return jsonResponse({
           ok: false,
           code: revokeRes.code || "REVOKE_FAILED",
@@ -1027,6 +1364,22 @@ function handleAdminResync(body) {
         details: "Verified revocation (" + revokeRes.removedCount + " row(s) removed)",
       });
       if (!okRevAudit.ok) auditWarning = okRevAudit.error;
+      const compRevokeOk = recordCompanyAudit({
+        timestamp: nowIso,
+        adminId: actorAdminId,
+        adminEmail: actor,
+        action: "REG_RESYNC",
+        targetType: "registration",
+        targetId: registrationId,
+        outcome: "SUCCESS",
+        metadata: JSON.stringify({
+          syncStatus: "N/A",
+          removedCount: revokeRes.removedCount,
+        }),
+      });
+      if (!compRevokeOk.ok && !auditWarning) {
+        auditWarning = compRevokeOk.error;
+      }
     }
 
     const updatedRow = sheet
@@ -1037,6 +1390,608 @@ function handleAdminResync(body) {
       record: rowToRecord(updatedRow),
       ...(syncWarning ? { syncWarning: syncWarning } : {}),
       ...(auditWarning ? { auditWarning: auditWarning } : {}),
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getAdminAccountsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(ADMIN_ACCOUNTS_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(ADMIN_ACCOUNTS_SHEET_NAME);
+    sheet.appendRow(ADMIN_ACCOUNT_HEADERS);
+    sheet.setFrozenRows(1);
+    const headerRange = sheet.getRange(1, 1, 1, ADMIN_ACCOUNT_HEADERS.length);
+    headerRange.setFontWeight("bold");
+    headerRange.setBackground("#0A101D");
+    headerRange.setFontColor("#F2F6FC");
+    sheet.hideSheet();
+  } else if (sheet.getLastRow() === 0) {
+    sheet.appendRow(ADMIN_ACCOUNT_HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function generateAdminId(existingIds) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  for (let attempt = 0; attempt < 20; attempt++) {
+    let suffix = "";
+    for (let i = 0; i < 6; i++) {
+      suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    const candidate = `ADM-${suffix}`;
+    if (!existingIds[candidate]) {
+      return candidate;
+    }
+  }
+  return `ADM-${Date.now().toString().slice(-6)}`;
+}
+
+function rowToPublicAdminAccount(row) {
+  return {
+    adminId: String(row[0] || "").trim(),
+    email: String(row[1] || "").trim().toLowerCase(),
+    displayName: String(row[2] || "").trim(),
+    role: ADMIN_ROLES.includes(String(row[3] || "").trim())
+      ? String(row[3]).trim()
+      : "admin",
+    status: ADMIN_ACCOUNT_STATUSES.includes(String(row[4] || "").trim())
+      ? String(row[4]).trim()
+      : "active",
+    tokenVersion: Math.max(1, parseInt(row[6], 10) || 1),
+    createdAt:
+      row[7] instanceof Date ? row[7].toISOString() : String(row[7] || ""),
+    createdBy: String(row[8] || "").trim(),
+    updatedAt:
+      row[9] instanceof Date ? row[9].toISOString() : String(row[9] || ""),
+    updatedBy: String(row[10] || "").trim(),
+  };
+}
+
+function countActiveSuperAdmins(rows, excludeAdminId) {
+  let count = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const id = String(rows[i][0] || "").trim();
+    const role = String(rows[i][3] || "").trim();
+    const status = String(rows[i][4] || "").trim();
+    if (id !== excludeAdminId && role === "super_admin" && status === "active") {
+      count++;
+    }
+  }
+  return count;
+}
+
+function handleAdminAuthLookup(body) {
+  const email = String(body.email || "").trim().toLowerCase();
+  const bootstrapEmail = String(body.bootstrapEmail || "").trim().toLowerCase();
+  const bootstrapDisplayName = String(
+    body.bootstrapDisplayName || "Super Admin"
+  ).trim();
+  const bootstrapPasswordHash = String(body.bootstrapPasswordHash || "").trim();
+
+  if (!email) {
+    return jsonResponse({
+      ok: false,
+      code: "VALIDATION_ERROR",
+      error: "Email is required.",
+    });
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sheet = getAdminAccountsSheet();
+    const lastRow = sheet.getLastRow();
+    const rows =
+      lastRow > 1
+        ? sheet.getRange(2, 1, lastRow - 1, ADMIN_ACCOUNT_HEADERS.length).getValues()
+        : [];
+
+    const existingIds = {};
+    for (let i = 0; i < rows.length; i++) {
+      existingIds[String(rows[i][0] || "").trim()] = true;
+      const rowEmail = String(rows[i][1] || "").trim().toLowerCase();
+      const rowStatus = String(rows[i][4] || "").trim();
+      if (rowEmail === email && rowStatus !== "removed") {
+        const pub = rowToPublicAdminAccount(rows[i]);
+        return jsonResponse({
+          ok: true,
+          found: true,
+          account: {
+            ...pub,
+            passwordHash: String(rows[i][5] || "").trim(),
+          },
+        });
+      }
+    }
+
+    // Safe bootstrap of initial Super Admin from server env vars if not yet seeded
+    if (bootstrapEmail && email === bootstrapEmail && bootstrapPasswordHash) {
+      const adminId = generateAdminId(existingIds);
+      const nowIso = new Date().toISOString();
+      const newRow = [
+        adminId,
+        email,
+        sanitizeCell(bootstrapDisplayName),
+        "super_admin",
+        "active",
+        bootstrapPasswordHash,
+        1,
+        nowIso,
+        "system:bootstrap",
+        nowIso,
+        "system:bootstrap",
+      ];
+      sheet.appendRow(newRow);
+      appendAuditLog({
+        timestamp: nowIso,
+        registrationId: adminId,
+        rollNumber: "",
+        fromStatus: "none",
+        toStatus: "super_admin:active",
+        eventType: "ADMIN_BOOTSTRAP",
+        actor: email,
+        outcome: "SUCCESS",
+        details: "Initial Super Admin bootstrapped",
+      });
+      recordCompanyAudit({
+        timestamp: nowIso,
+        adminId: adminId,
+        adminEmail: email,
+        action: "ADMIN_BOOTSTRAP",
+        targetType: "admin_account",
+        targetId: adminId,
+        outcome: "SUCCESS",
+        metadata: { role: "super_admin" },
+      });
+      return jsonResponse({
+        ok: true,
+        found: true,
+        bootstrapped: true,
+        account: {
+          ...rowToPublicAdminAccount(newRow),
+          passwordHash: bootstrapPasswordHash,
+        },
+      });
+    }
+
+    return jsonResponse({ ok: true, found: false });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleAdminSessionCheck(body) {
+  const adminId = String(body.adminId || "").trim();
+  if (!adminId) {
+    return jsonResponse({
+      ok: false,
+      code: "VALIDATION_ERROR",
+      error: "adminId is required.",
+    });
+  }
+  const sheet = getAdminAccountsSheet();
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return jsonResponse({ ok: true, found: false });
+  }
+  const rows = sheet
+    .getRange(2, 1, lastRow - 1, ADMIN_ACCOUNT_HEADERS.length)
+    .getValues();
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0] || "").trim() === adminId) {
+      return jsonResponse({
+        ok: true,
+        found: true,
+        account: rowToPublicAdminAccount(rows[i]),
+      });
+    }
+  }
+  return jsonResponse({ ok: true, found: false });
+}
+
+function handleAdminAccountList() {
+  const sheet = getAdminAccountsSheet();
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return jsonResponse({ ok: true, accounts: [] });
+  }
+  const rows = sheet
+    .getRange(2, 1, lastRow - 1, ADMIN_ACCOUNT_HEADERS.length)
+    .getValues();
+  const accounts = [];
+  for (let i = 0; i < rows.length; i++) {
+    const pub = rowToPublicAdminAccount(rows[i]);
+    if (pub.status !== "removed") {
+      accounts.push(pub);
+    }
+  }
+  return jsonResponse({ ok: true, accounts: accounts });
+}
+
+function handleAdminAccountCreate(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const email = String(body.email || "").trim().toLowerCase();
+    const displayName = sanitizeCell(body.displayName || "");
+    const role = String(body.role || "admin").trim();
+    const passwordHash = String(body.passwordHash || "").trim();
+    const actorEmail = String(body.actorEmail || "").trim().toLowerCase();
+    const actorAdminId = String(body.actorAdminId || "super_admin").trim();
+
+    if (!email || !displayName || !passwordHash || !actorEmail) {
+      return jsonResponse({
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: "email, displayName, passwordHash, and actorEmail are required.",
+      });
+    }
+    if (!ADMIN_ROLES.includes(role)) {
+      return jsonResponse({
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: "Invalid administrator role.",
+      });
+    }
+    if (!passwordHash.startsWith("scrypt:")) {
+      return jsonResponse({
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: "Invalid password hash format.",
+      });
+    }
+
+    const sheet = getAdminAccountsSheet();
+    const lastRow = sheet.getLastRow();
+    const rows =
+      lastRow > 1
+        ? sheet.getRange(2, 1, lastRow - 1, ADMIN_ACCOUNT_HEADERS.length).getValues()
+        : [];
+    const existingIds = {};
+    for (let i = 0; i < rows.length; i++) {
+      existingIds[String(rows[i][0] || "").trim()] = true;
+      const existingEmail = String(rows[i][1] || "").trim().toLowerCase();
+      const existingStatus = String(rows[i][4] || "").trim();
+      if (existingEmail === email && existingStatus !== "removed") {
+        return jsonResponse({
+          ok: false,
+          code: "DUPLICATE_ADMIN_EMAIL",
+          error: "An administrator account with this email already exists.",
+        });
+      }
+    }
+
+    const adminId = generateAdminId(existingIds);
+    const nowIso = new Date().toISOString();
+    const newRow = [
+      adminId,
+      email,
+      displayName,
+      role,
+      "active",
+      passwordHash,
+      1,
+      nowIso,
+      sanitizeCell(actorEmail),
+      nowIso,
+      sanitizeCell(actorEmail),
+    ];
+    sheet.appendRow(newRow);
+
+    appendAuditLog({
+      timestamp: nowIso,
+      registrationId: adminId,
+      rollNumber: "",
+      fromStatus: "none",
+      toStatus: role + ":active",
+      eventType: "ADMIN_CREATED",
+      actor: actorEmail,
+      outcome: "SUCCESS",
+      details: "Created " + role + " account",
+    });
+
+    const companyAuditRes = recordCompanyAudit({
+      timestamp: nowIso,
+      adminId: actorAdminId,
+      adminEmail: actorEmail,
+      action: "ADMIN_CREATED",
+      targetType: "admin_account",
+      targetId: adminId,
+      outcome: "SUCCESS",
+      metadata: { targetEmail: email, role: role },
+    });
+
+    return jsonResponse({
+      ok: true,
+      account: rowToPublicAdminAccount(newRow),
+      auditWarning: companyAuditRes.ok ? undefined : companyAuditRes.error,
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleAdminAccountUpdate(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const adminId = String(body.adminId || "").trim();
+    const actorEmail = String(body.actorEmail || "").trim().toLowerCase();
+    const actorAdminId = String(body.actorAdminId || "super_admin").trim();
+    const nextRole = body.role !== undefined ? String(body.role).trim() : undefined;
+    const nextStatus =
+      body.status !== undefined ? String(body.status).trim() : undefined;
+    const nextDisplayName =
+      body.displayName !== undefined ? sanitizeCell(body.displayName) : undefined;
+    const nextPasswordHash =
+      body.passwordHash !== undefined
+        ? String(body.passwordHash).trim()
+        : undefined;
+
+    if (!adminId || !actorEmail) {
+      return jsonResponse({
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: "adminId and actorEmail are required.",
+      });
+    }
+    if (nextRole !== undefined && !ADMIN_ROLES.includes(nextRole)) {
+      return jsonResponse({
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: "Invalid role value.",
+      });
+    }
+    if (
+      nextStatus !== undefined &&
+      nextStatus !== "active" &&
+      nextStatus !== "deactivated"
+    ) {
+      return jsonResponse({
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: "Invalid account status value.",
+      });
+    }
+    if (nextPasswordHash !== undefined && !nextPasswordHash.startsWith("scrypt:")) {
+      return jsonResponse({
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: "Invalid password hash format.",
+      });
+    }
+
+    const sheet = getAdminAccountsSheet();
+    const lastRow = sheet.getLastRow();
+    if (lastRow <= 1) {
+      return jsonResponse({
+        ok: false,
+        code: "NOT_FOUND",
+        error: "Administrator account not found.",
+      });
+    }
+
+    const rows = sheet
+      .getRange(2, 1, lastRow - 1, ADMIN_ACCOUNT_HEADERS.length)
+      .getValues();
+    let targetRowIndex = -1;
+    let currentRow = null;
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0] || "").trim() === adminId) {
+        targetRowIndex = i + 2;
+        currentRow = rows[i];
+        break;
+      }
+    }
+    if (targetRowIndex === -1 || !currentRow || String(currentRow[4]).trim() === "removed") {
+      return jsonResponse({
+        ok: false,
+        code: "NOT_FOUND",
+        error: "Administrator account not found.",
+      });
+    }
+
+    const currentRole = String(currentRow[3] || "admin").trim();
+    const currentStatus = String(currentRow[4] || "active").trim();
+    const currentTokenVersion = Math.max(1, parseInt(currentRow[6], 10) || 1);
+
+    const effectiveRole = nextRole !== undefined ? nextRole : currentRole;
+    const effectiveStatus = nextStatus !== undefined ? nextStatus : currentStatus;
+
+    // Protect last active Super Admin from demotion or deactivation
+    if (
+      currentRole === "super_admin" &&
+      currentStatus === "active" &&
+      (effectiveRole !== "super_admin" || effectiveStatus !== "active")
+    ) {
+      const remaining = countActiveSuperAdmins(rows, adminId);
+      if (remaining === 0) {
+        return jsonResponse({
+          ok: false,
+          code: "LAST_SUPER_ADMIN_PROTECTED",
+          error:
+            "Cannot demote or deactivate the last active Super Admin account.",
+        });
+      }
+    }
+
+    let shouldBumpToken = false;
+    const events = [];
+    const nowIso = new Date().toISOString();
+
+    if (nextDisplayName !== undefined && nextDisplayName) {
+      sheet.getRange(targetRowIndex, 3).setValue(nextDisplayName);
+    }
+    if (nextRole !== undefined && nextRole !== currentRole) {
+      sheet.getRange(targetRowIndex, 4).setValue(nextRole);
+      shouldBumpToken = true;
+      events.push(["ROLE_CHANGED", currentRole, nextRole]);
+    }
+    if (nextStatus !== undefined && nextStatus !== currentStatus) {
+      sheet.getRange(targetRowIndex, 5).setValue(nextStatus);
+      if (nextStatus === "deactivated") {
+        shouldBumpToken = true;
+        events.push(["ADMIN_DEACTIVATED", currentStatus, nextStatus]);
+      } else {
+        events.push(["ADMIN_REACTIVATED", currentStatus, nextStatus]);
+      }
+    }
+    if (nextPasswordHash !== undefined) {
+      sheet.getRange(targetRowIndex, 6).setValue(nextPasswordHash);
+      shouldBumpToken = true;
+      events.push(["PASSWORD_RESET", "hash", "rotated"]);
+    }
+
+    if (shouldBumpToken) {
+      sheet.getRange(targetRowIndex, 7).setValue(currentTokenVersion + 1);
+    }
+    sheet.getRange(targetRowIndex, 10).setValue(nowIso);
+    sheet.getRange(targetRowIndex, 11).setValue(sanitizeCell(actorEmail));
+
+    const targetEmail = String(currentRow[1] || "").trim().toLowerCase();
+    let companyAuditWarning = undefined;
+    for (let e = 0; e < events.length; e++) {
+      appendAuditLog({
+        timestamp: nowIso,
+        registrationId: adminId,
+        rollNumber: "",
+        fromStatus: events[e][1],
+        toStatus: events[e][2],
+        eventType: events[e][0],
+        actor: actorEmail,
+        outcome: "SUCCESS",
+        details: shouldBumpToken ? "Session tokenVersion incremented" : "Updated",
+      });
+      const caRes = recordCompanyAudit({
+        timestamp: nowIso,
+        adminId: actorAdminId,
+        adminEmail: actorEmail,
+        action: events[e][0],
+        targetType: "admin_account",
+        targetId: adminId,
+        outcome: "SUCCESS",
+        metadata: {
+          targetEmail: targetEmail,
+          from: events[e][1],
+          to: events[e][2],
+        },
+      });
+      if (!caRes.ok) {
+        companyAuditWarning = caRes.error;
+      }
+    }
+
+    const updatedRow = sheet
+      .getRange(targetRowIndex, 1, 1, ADMIN_ACCOUNT_HEADERS.length)
+      .getValues()[0];
+    return jsonResponse({
+      ok: true,
+      account: rowToPublicAdminAccount(updatedRow),
+      auditWarning: companyAuditWarning,
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleAdminAccountRemove(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const adminId = String(body.adminId || "").trim();
+    const actorEmail = String(body.actorEmail || "").trim().toLowerCase();
+    const actorAdminId = String(body.actorAdminId || "super_admin").trim();
+    if (!adminId || !actorEmail) {
+      return jsonResponse({
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: "adminId and actorEmail are required.",
+      });
+    }
+
+    const sheet = getAdminAccountsSheet();
+    const lastRow = sheet.getLastRow();
+    if (lastRow <= 1) {
+      return jsonResponse({
+        ok: false,
+        code: "NOT_FOUND",
+        error: "Administrator account not found.",
+      });
+    }
+
+    const rows = sheet
+      .getRange(2, 1, lastRow - 1, ADMIN_ACCOUNT_HEADERS.length)
+      .getValues();
+    let targetRowIndex = -1;
+    let currentRow = null;
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0] || "").trim() === adminId) {
+        targetRowIndex = i + 2;
+        currentRow = rows[i];
+        break;
+      }
+    }
+    if (targetRowIndex === -1 || !currentRow || String(currentRow[4]).trim() === "removed") {
+      return jsonResponse({
+        ok: false,
+        code: "NOT_FOUND",
+        error: "Administrator account not found.",
+      });
+    }
+
+    const currentRole = String(currentRow[3] || "admin").trim();
+    const currentStatus = String(currentRow[4] || "active").trim();
+    const currentTokenVersion = Math.max(1, parseInt(currentRow[6], 10) || 1);
+
+    if (currentRole === "super_admin" && currentStatus === "active") {
+      if (countActiveSuperAdmins(rows, adminId) === 0) {
+        return jsonResponse({
+          ok: false,
+          code: "LAST_SUPER_ADMIN_PROTECTED",
+          error: "Cannot remove the last active Super Admin account.",
+        });
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    sheet.getRange(targetRowIndex, 5).setValue("removed");
+    sheet.getRange(targetRowIndex, 6).setValue("");
+    sheet.getRange(targetRowIndex, 7).setValue(currentTokenVersion + 1);
+    sheet.getRange(targetRowIndex, 10).setValue(nowIso);
+    sheet.getRange(targetRowIndex, 11).setValue(sanitizeCell(actorEmail));
+
+    const targetEmail = String(currentRow[1] || "").trim().toLowerCase();
+    appendAuditLog({
+      timestamp: nowIso,
+      registrationId: adminId,
+      rollNumber: "",
+      fromStatus: currentRole + ":" + currentStatus,
+      toStatus: "removed",
+      eventType: "ADMIN_REMOVED",
+      actor: actorEmail,
+      outcome: "SUCCESS",
+      details: "Account removed and sessions invalidated",
+    });
+
+    const companyAuditRes = recordCompanyAudit({
+      timestamp: nowIso,
+      adminId: actorAdminId,
+      adminEmail: actorEmail,
+      action: "ADMIN_REMOVED",
+      targetType: "admin_account",
+      targetId: adminId,
+      outcome: "SUCCESS",
+      metadata: { targetEmail: targetEmail, previousRole: currentRole },
+    });
+
+    return jsonResponse({
+      ok: true,
+      adminId: adminId,
+      auditWarning: companyAuditRes.ok ? undefined : companyAuditRes.error,
     });
   } finally {
     lock.releaseLock();
@@ -1081,6 +2036,22 @@ function doPost(e) {
         return handleAdminUpdate(body);
       case "admin_resync":
         return handleAdminResync(body);
+      case "admin_auth_lookup":
+        return handleAdminAuthLookup(body);
+      case "admin_session_check":
+        return handleAdminSessionCheck(body);
+      case "admin_account_list":
+        return handleAdminAccountList();
+      case "admin_account_create":
+        return handleAdminAccountCreate(body);
+      case "admin_account_update":
+        return handleAdminAccountUpdate(body);
+      case "admin_account_remove":
+        return handleAdminAccountRemove(body);
+      case "audit_log_append":
+        return handleAuditAppend(body);
+      case "audit_log_list":
+        return handleAuditList(body);
       default:
         return jsonResponse({
           ok: false,

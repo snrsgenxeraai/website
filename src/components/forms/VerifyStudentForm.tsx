@@ -285,7 +285,7 @@ export function VerifyStudentForm() {
         </div>
 
         {state.status === "idle" && (
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-start gap-3.5 pr-12 sm:pr-0">
             <ShieldCheck
               className="mt-0.5 h-6 w-6 shrink-0 text-ink-muted"
               aria-hidden="true"

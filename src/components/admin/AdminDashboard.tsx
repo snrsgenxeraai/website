@@ -4,13 +4,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertCircle,
   Download,
+  History,
   Loader2,
   Lock,
   LogOut,
   RefreshCw,
   Search,
+  Shield,
+  Users,
   X,
 } from "lucide-react";
+import { AdminAccountsPanel } from "@/components/admin/AdminAccountsPanel";
+import { CompanyAuditPanel } from "@/components/admin/CompanyAuditPanel";
 import {
   isAllowedStatusTransition,
   PAYMENT_STATUSES,
@@ -41,6 +46,11 @@ export function AdminDashboard() {
   const [configured, setConfigured] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string>("");
+  const [adminId, setAdminId] = useState<string>("");
+  const [adminRole, setAdminRole] = useState<"super_admin" | "admin">("admin");
+  const [activeTab, setActiveTab] = useState<
+    "registrations" | "accounts" | "audit"
+  >("registrations");
 
   // Login form state
   const [emailInput, setEmailInput] = useState("");
@@ -120,11 +130,15 @@ export function AdminDashboard() {
         const json = (await res.json()) as {
           configured?: boolean;
           authenticated?: boolean;
+          adminId?: string;
           email?: string;
+          role?: "super_admin" | "admin";
         };
         setConfigured(json.configured !== false);
         setAuthenticated(Boolean(json.authenticated));
+        if (json.adminId) setAdminId(json.adminId);
         if (json.email) setAdminEmail(json.email);
+        if (json.role) setAdminRole(json.role);
         if (json.authenticated) {
           await loadRegistrations();
         }
@@ -148,7 +162,9 @@ export function AdminDashboard() {
       });
       const json = (await res.json()) as {
         ok?: boolean;
+        adminId?: string;
         email?: string;
+        role?: "super_admin" | "admin";
         error?: string;
       };
       if (!res.ok || !json.ok) {
@@ -156,7 +172,10 @@ export function AdminDashboard() {
         return;
       }
       setAuthenticated(true);
+      if (json.adminId) setAdminId(json.adminId);
       setAdminEmail(json.email || emailInput);
+      setAdminRole(json.role === "super_admin" ? "super_admin" : "admin");
+      setActiveTab("registrations");
       setPasswordInput("");
       await loadRegistrations();
     } catch {
@@ -405,9 +424,15 @@ export function AdminDashboard() {
       <div className="themed-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs text-ink-muted">Signed in as</p>
-          <p className="font-mono text-sm font-medium text-ink-primary">
-            {adminEmail}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-mono text-sm font-medium text-ink-primary">
+              {adminEmail}
+            </p>
+            <span className="inline-flex items-center gap-1 rounded bg-[var(--accent-cyan-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-accent-cyan">
+              <Shield className="h-3 w-3" aria-hidden="true" />
+              {adminRole === "super_admin" ? "Super Admin" : "Standard Admin"}
+            </span>
+          </div>
           {syncInfo && (
             <p className="mt-1 text-xs text-ink-muted">
               Last synced: {new Date(syncInfo.fetchedAt).toLocaleString("en-IN")}
@@ -455,6 +480,70 @@ export function AdminDashboard() {
           </button>
         </div>
       </div>
+
+      <div
+        role="tablist"
+        aria-label="Administrator views"
+        className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-3"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "registrations"}
+          onClick={() => setActiveTab("registrations")}
+          className={`inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors ${
+            activeTab === "registrations"
+              ? "bg-accent-blue text-white"
+              : "border border-[var(--border-default)] text-ink-secondary hover:text-ink-primary"
+          }`}
+        >
+          Registrations
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "audit"}
+          onClick={() => setActiveTab("audit")}
+          className={`inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors ${
+            activeTab === "audit"
+              ? "bg-accent-blue text-white"
+              : "border border-[var(--border-default)] text-ink-secondary hover:text-ink-primary"
+          }`}
+        >
+          <History className="h-4 w-4" aria-hidden="true" />
+          Activity History
+        </button>
+        {adminRole === "super_admin" && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "accounts"}
+            onClick={() => setActiveTab("accounts")}
+            className={`inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors ${
+              activeTab === "accounts"
+                ? "bg-accent-blue text-white"
+                : "border border-[var(--border-default)] text-ink-secondary hover:text-ink-primary"
+            }`}
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Admin Accounts
+          </button>
+        )}
+      </div>
+
+      {activeTab === "accounts" && adminRole === "super_admin" ? (
+        <AdminAccountsPanel
+          currentAdminId={adminId}
+          onUnauthorized={() => setAuthenticated(false)}
+        />
+      ) : activeTab === "audit" ? (
+        <CompanyAuditPanel
+          role={adminRole}
+          adminId={adminId}
+          onUnauthorized={() => setAuthenticated(false)}
+        />
+      ) : (
+        <>
 
       {dataError && (
         <div
@@ -953,6 +1042,8 @@ export function AdminDashboard() {
           </div>
         )}
       </dialog>
+        </>
+      )}
     </div>
   );
 }

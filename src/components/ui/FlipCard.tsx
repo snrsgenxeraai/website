@@ -96,7 +96,12 @@ export default function FlipCard({
   ariaLabel = 'Flip card',
   className = ''
 }: FlipCardProps) {
-  const reduce = useReducedMotion();
+  const reducedMotion = useReducedMotion();
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+  const reduce = hydrated ? Boolean(reducedMotion) : false;
   const controlled = flipped !== undefined;
   const [inner, setInner] = useState(defaultFlipped);
   const [dragging, setDragging] = useState(false);

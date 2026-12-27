@@ -56,7 +56,7 @@ export function WhatsAppAssistant() {
   const activeContact = BRAND.contacts[contactIdx] ?? BRAND.contacts[0];
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-50 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
       {open && (
         <div
           role="dialog"
@@ -157,7 +157,7 @@ export function WhatsAppAssistant() {
             ? "Close WhatsApp redirect assistant"
             : "Open WhatsApp redirect assistant"
         }
-        className="specular-btn inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#16a34a] text-white hover:scale-105 hover:bg-[#15803d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+        className="specular-btn inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#16a34a] text-white hover:scale-105 hover:bg-[#15803d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)] sm:h-14 sm:w-14"
       >
         {open ? (
           <X className="h-6 w-6" aria-hidden="true" />

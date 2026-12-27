@@ -19,6 +19,8 @@ export async function GET() {
     ok: true,
     configured: true,
     authenticated: session.authenticated,
+    adminId: session.authenticated ? session.adminId : undefined,
     email: session.authenticated ? session.email : undefined,
+    role: session.authenticated ? session.role : undefined,
   });
 }

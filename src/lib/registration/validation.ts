@@ -1,4 +1,4 @@
-import { INTERNSHIP_TRACKS } from "@/lib/constants/programs";
+import { COURSE_PROGRAMS, INTERNSHIP_TRACKS } from "@/lib/constants/programs";
 
 export const PAYMENT_STATUSES = [
   "Unpaid",
@@ -97,7 +97,10 @@ export function escapeCsvCell(value: string | number | null | undefined): string
   return safe;
 }
 
-const VALID_DOMAINS = new Set<string>(INTERNSHIP_TRACKS.map((t) => t.title));
+const VALID_DOMAINS = new Set<string>([
+  ...INTERNSHIP_TRACKS.map((t) => t.title),
+  ...COURSE_PROGRAMS.map((c) => `${c.title} Course`),
+]);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INDIAN_MOBILE_REGEX = /^(?:\+?91)?[6-9]\d{9}$/;
 const ROLL_REGEX = /^[A-Z0-9][A-Z0-9/_-]{2,31}$/;

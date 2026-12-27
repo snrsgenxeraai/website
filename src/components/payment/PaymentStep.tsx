@@ -16,6 +16,10 @@ import {
 interface PaymentStepProps {
   selectedProgram: string;
   programKind: "internship" | "course";
+  registrationId?: string;
+  registrationStatus?: string;
+  paymentStatus?: string;
+  syncStatus?: "synced" | "queued";
   onEditDetails: () => void;
 }
 
@@ -35,16 +39,41 @@ const PAYMENT_INSTRUCTIONS = [
 export function PaymentStep({
   selectedProgram,
   programKind,
+  registrationId,
+  registrationStatus = "Pending",
+  paymentStatus = "Unpaid",
+  syncStatus = "synced",
   onEditDetails,
 }: PaymentStepProps) {
   const pricing =
     programKind === "course"
       ? APPROVED_PRICING.course
       : APPROVED_PRICING.internship;
-  const whatsappUrl = buildPaymentReceiptWhatsAppUrl();
+  const whatsappUrl = buildPaymentReceiptWhatsAppUrl(registrationId);
 
   return (
     <div className="space-y-5">
+      {/* Persisted Registration Confirmation */}
+      <div
+        role="status"
+        aria-live="polite"
+        className="rounded-xl border border-[rgba(56,189,248,0.28)] bg-[var(--accent-cyan-bg)] px-4 py-3 text-left text-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono font-semibold text-accent-cyan">
+            {syncStatus === "queued"
+              ? "Registration Queued Pending Sync"
+              : registrationId
+              ? `Registration ID: ${registrationId}`
+              : "Registration Recorded"}
+          </span>
+          <span className="font-mono text-ink-secondary">
+            Status: <strong className="text-ink-primary">{registrationStatus}</strong>{" "}
+            · Payment: <strong className="text-ink-primary">{paymentStatus}</strong>
+          </span>
+        </div>
+      </div>
+
       {/* Heading & Payable Amount */}
       <div className="text-center">
         <h3 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary">

@@ -5,40 +5,62 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
-  ArrowLeft,
   CheckCircle2,
   Clock,
-  Eye,
-  Info,
   Loader2,
   ShieldCheck,
 } from "lucide-react";
 import { APPROVED_PRICING } from "@/lib/constants/brand";
-import { INTERNSHIP_TRACKS } from "@/lib/constants/programs";
+import { COURSE_PROGRAMS, INTERNSHIP_TRACKS } from "@/lib/constants/programs";
 import { ACADEMIC_YEARS } from "@/lib/registration/validation";
-import { DemoPaymentPanel } from "@/components/payments/DemoPaymentPanel";
+import { evaluateEnrollPaymentEligibility } from "@/lib/registration/payment-eligibility";
+import { PaymentStep } from "@/components/payment/PaymentStep";
 import JellyRadio from "@/components/ui/JellyRadio";
-import {
-  createDemoPreviewContext,
-  type PaymentRegistrationContext,
-} from "@/lib/payments/demo-payment";
 
-const INTERNSHIP_DOMAIN_ITEMS = INTERNSHIP_TRACKS.map((track) => ({
-  value: track.title,
-  label: track.title.replace(" Internship", ""),
+const PROGRAM_OPTIONS = [
+  ...INTERNSHIP_TRACKS.map((track) => ({
+    value: track.title,
+    label: track.title.replace(" Internship", ""),
+    kind: "internship" as const,
+    offerFee: track.offerFee,
+    originalFee: track.originalFee,
+    discountLabel: track.discountLabel,
+  })),
+  ...COURSE_PROGRAMS.map((course) => ({
+    value: `${course.title} Course`,
+    label: `${course.title} Course`,
+    kind: "course" as const,
+    offerFee: course.offerFee,
+    originalFee: course.originalFee,
+    discountLabel: course.discountLabel,
+  })),
+];
+
+const INTERNSHIP_DOMAIN_ITEMS = PROGRAM_OPTIONS.map(({ value, label }) => ({
+  value,
+  label,
 }));
 
 interface RegisterSuccessState {
-  syncStatus: "synced" | "queued" | "demo-preview";
+  syncStatus: "synced" | "queued";
   message: string;
-  data: PaymentRegistrationContext;
+  eligibility: ReturnType<typeof evaluateEnrollPaymentEligibility>;
+  data: {
+    registrationId?: string;
+    studentName: string;
+    rollNumber: string;
+    collegeName: string;
+    internshipDomain: string;
+    registrationStatus: string;
+    paymentStatus?: string;
+  };
 }
 
 export function RegistrationForm() {
   const searchParams = useSearchParams();
   const domainParam = searchParams.get("domain")?.trim() ?? "";
   const matchedDomain =
-    INTERNSHIP_TRACKS.find((track) => track.title === domainParam)?.title ?? "";
+    PROGRAM_OPTIONS.find((opt) => opt.value === domainParam)?.value ?? "";
 
   const [studentName, setStudentName] = useState("");
   const [rollNumber, setRollNumber] = useState("");
@@ -57,7 +79,6 @@ export function RegistrationForm() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [duplicateInfo, setDuplicateInfo] = useState<{
     id?: string;
     status?: string;
@@ -67,7 +88,6 @@ export function RegistrationForm() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    setErrorCode(null);
     setDuplicateInfo(null);
     setSubmitting(true);
 
@@ -113,7 +133,6 @@ export function RegistrationForm() {
             status: json.existingStatus,
           });
         }
-        setErrorCode(json.code || null);
         setError(json.error || "Unable to submit registration right now.");
         return;
       }
@@ -122,6 +141,13 @@ export function RegistrationForm() {
         const isQueuedResponse =
           res.status === 202 || json.syncStatus === "queued";
         const resolvedSyncStatus = isQueuedResponse ? "queued" : "synced";
+        const eligibility = evaluateEnrollPaymentEligibility({
+          httpStatus: res.status,
+          syncStatus: resolvedSyncStatus,
+          registrationId: json.data.registrationId,
+          registrationStatus: json.data.registrationStatus,
+          paymentStatus: json.data.paymentStatus,
+        });
         setSuccess({
           syncStatus: resolvedSyncStatus,
           message:
@@ -129,9 +155,9 @@ export function RegistrationForm() {
             (isQueuedResponse
               ? "Your registration was queued locally for automatic retry and is not yet synchronized with Google Sheets."
               : "Your internship registration has been saved and synchronized."),
+          eligibility,
           data: {
             ...json.data,
-            syncStatus: resolvedSyncStatus,
             registrationId: isQueuedResponse
               ? undefined
               : json.data.registrationId,
@@ -147,42 +173,34 @@ export function RegistrationForm() {
     }
   };
 
-  const handleOpenDemoPreview = () => {
-    setError(null);
-    setErrorCode(null);
-    setDuplicateInfo(null);
-    const previewContext = createDemoPreviewContext({
-      studentName,
-      rollNumber,
-      collegeName,
-      internshipDomain,
-    });
-    setSuccess({
-      syncStatus: "demo-preview",
-      message:
-        "Isolated demo preview mode. No student record was sent to Google Sheets or saved in any backend database.",
-      data: previewContext,
-    });
-  };
-
   if (success) {
     const isQueued = success.syncStatus === "queued";
-    const isDemoPreview = success.syncStatus === "demo-preview";
+    const selectedProgramOption = PROGRAM_OPTIONS.find(
+      (opt) => opt.value === success.data.internshipDomain
+    );
+    const programKind = selectedProgramOption?.kind ?? "internship";
+
+    if (success.eligibility.eligible) {
+      return (
+        <div className="mx-auto w-full max-w-2xl rounded-2xl border border-[var(--border-default)] bg-surface-1 p-5 sm:p-8">
+          <PaymentStep
+            selectedProgram={success.data.internshipDomain}
+            programKind={programKind}
+            registrationId={success.data.registrationId}
+            registrationStatus={success.data.registrationStatus}
+            paymentStatus={success.data.paymentStatus}
+            syncStatus={success.syncStatus}
+            onEditDetails={() => setSuccess(null)}
+          />
+        </div>
+      );
+    }
 
     return (
-      <div className="mx-auto w-full max-w-3xl rounded-2xl border border-[var(--border-default)] bg-surface-1 p-5 sm:p-8 min-[1100px]:max-w-5xl min-[1400px]:max-w-6xl">
-        <div
-          role="status"
-          aria-live="polite"
-          className="border-b border-[var(--border-subtle)] pb-6"
-        >
+      <div className="mx-auto w-full max-w-3xl rounded-2xl border border-[var(--border-default)] bg-surface-1 p-5 sm:p-8">
+        <div role="status" aria-live="polite" className="space-y-4">
           <div className="flex items-start gap-3">
-            {isDemoPreview ? (
-              <Info
-                className="mt-0.5 h-6 w-6 shrink-0 text-[var(--status-info)]"
-                aria-hidden="true"
-              />
-            ) : isQueued ? (
+            {isQueued ? (
               <Clock
                 className="mt-0.5 h-6 w-6 shrink-0 text-[var(--status-warning)]"
                 aria-hidden="true"
@@ -195,85 +213,45 @@ export function RegistrationForm() {
             )}
             <div className="min-w-0">
               <p className="font-mono text-xs font-medium text-accent-cyan">
-                {isDemoPreview
-                  ? "Mode: Isolated Client Preview (Zero Sheet Writes)"
-                  : isQueued
+                {isQueued
                   ? "Sync Status: Queued Locally — Not Yet Synchronized (HTTP 202)"
-                  : "Sync Status: Synchronized with Google Sheets (HTTP 201)"}
+                  : success.data.registrationId
+                  ? `Registration ID: ${success.data.registrationId}`
+                  : "Registration Recorded"}
               </p>
               <h2 className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em] text-ink-primary">
-                {isDemoPreview
-                  ? "Demo Payment Experience Preview"
-                  : isQueued
+                {isQueued
                   ? "Registration Queued Pending Sync"
-                  : "Registration Confirmed"}
+                  : success.eligibility.statusLabel || "Registration Status Update"}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                {success.message}
+                {success.eligibility.message || success.message}
               </p>
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            {isDemoPreview ? (
-              <button
-                type="button"
-                onClick={() => setSuccess(null)}
-                className="specular-btn-ghost inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Back to Registration Form
-              </button>
-            ) : (
-              <>
-                <Link
-                  href="/verify"
-                  className="specular-btn-ghost inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary"
-                >
-                  Verify Student
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setSuccess(null)}
-                  className="specular-btn-ghost inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-subtle)] px-4 text-sm font-medium text-ink-secondary hover:text-ink-primary"
-                >
-                  Submit Another Registration
-                </button>
-              </>
-            )}
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link
+              href="/verify"
+              className="specular-btn-ghost inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-default)] px-4 text-sm font-medium text-ink-primary"
+            >
+              Verify Student
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSuccess(null)}
+              className="specular-btn-ghost inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-subtle)] px-4 text-sm font-medium text-ink-secondary hover:text-ink-primary"
+            >
+              Back to Registration Form
+            </button>
           </div>
         </div>
-
-        <DemoPaymentPanel embedded context={success.data} />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5">
-      {/* Independently accessible Demo QR Payment Preview bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[rgba(56,189,248,0.28)] bg-[var(--accent-cyan-bg)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-accent-cyan uppercase">
-            DEMO — NO REAL PAYMENT
-          </p>
-          <p className="mt-0.5 text-sm text-ink-secondary">
-            Explore the branded Demo QR payment experience without submitting a
-            registration or connecting Google Sheets.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleOpenDemoPreview}
-          disabled={submitting}
-          className="specular-btn-ghost inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-ink-primary disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <Eye className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
-          Preview Demo Payment
-        </button>
-      </div>
-
+    <div className="mx-auto w-full max-w-3xl">
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -449,8 +427,8 @@ export function RegistrationForm() {
           stagger={18}
         />
         {(() => {
-          const selectedTrack = INTERNSHIP_TRACKS.find(
-            (t) => t.title === internshipDomain
+          const selectedTrack = PROGRAM_OPTIONS.find(
+            (t) => t.value === internshipDomain
           );
           return (
             <p
@@ -460,7 +438,7 @@ export function RegistrationForm() {
               {selectedTrack ? (
                 <>
                   <span className="font-medium text-ink-primary">
-                    Selected: {selectedTrack.title}
+                    Selected: {selectedTrack.value}
                   </span>
                   <span className="tabular-nums text-accent-cyan">
                     {selectedTrack.offerFee}
@@ -474,7 +452,7 @@ export function RegistrationForm() {
                 </>
               ) : (
                 <span>
-                  Select one internship track above (
+                  Select one internship or course track above (
                   {APPROVED_PRICING.internship.offerFormatted} offer · Original{" "}
                   {APPROVED_PRICING.internship.originalFormatted}).
                 </span>
@@ -492,18 +470,6 @@ export function RegistrationForm() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <p>{error}</p>
-            {errorCode === "SHEETS_NOT_CONFIGURED" && (
-              <p className="mt-2 text-xs text-ink-secondary">
-                Want to preview the payment UI without backend storage?{" "}
-                <button
-                  type="button"
-                  onClick={handleOpenDemoPreview}
-                  className="font-medium text-accent-cyan underline hover:text-ink-primary"
-                >
-                  Open Preview Demo Payment
-                </button>
-              </p>
-            )}
             {duplicateInfo?.id && (
               <p className="mt-1 text-xs text-ink-secondary">
                 Existing ID:{" "}

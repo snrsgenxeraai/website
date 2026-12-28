@@ -7,7 +7,6 @@ import { ArrowUpRight, Shield } from "lucide-react";
 import { BRAND } from "@/lib/constants/brand";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StaggeredMenu } from "@/components/ui/StaggeredMenu";
-import { useEnrollModal } from "@/components/modals/EnrollModalContext";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -32,7 +31,6 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminAuthenticated, setAdminAuthenticated] = useState(false);
-  const { openEnrollModal } = useEnrollModal();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -82,17 +80,14 @@ export function Navbar() {
             panelFooter={(close) => (
               <div className="space-y-2.5">
                 <div className="md:hidden">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      close();
-                      openEnrollModal();
-                    }}
+                  <Link
+                    href="/register"
+                    onClick={() => close()}
                     className="specular-btn inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-4 text-base font-medium text-white hover:bg-accent-blue-hover"
                   >
                     Enroll Now
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  </Link>
                 </div>
                 <Link
                   href="/admin"
@@ -131,14 +126,13 @@ export function Navbar() {
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
 
-          <button
-            type="button"
-            onClick={() => openEnrollModal()}
+          <Link
+            href="/register"
             className="specular-btn hidden h-10 items-center gap-1.5 rounded-lg bg-accent-blue px-4 text-sm font-medium text-white hover:bg-accent-blue-hover md:inline-flex"
           >
             Enroll Now
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Link>
         </div>
       </div>
     </header>

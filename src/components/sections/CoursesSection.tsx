@@ -1,16 +1,14 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { ArrowUpRight, Check, Layers, RotateCw, ShieldCheck } from "lucide-react";
 import { COURSE_PROGRAMS } from "@/lib/constants/programs";
 import { APPROVED_PRICING } from "@/lib/constants/brand";
 import { DomainVisual } from "@/components/ui/DomainVisual";
 import FlipCard from "@/components/ui/FlipCard";
-import { useEnrollModal } from "@/components/modals/EnrollModalContext";
 
 export function CoursesSection() {
-  const { openEnrollModal } = useEnrollModal();
-
   return (
     <section
       id="courses"
@@ -165,14 +163,13 @@ export function CoursesSection() {
                 </div>
 
                 <div className="mt-4">
-                  <button
-                    type="button"
-                    onClick={() => openEnrollModal(`${course.title} Course`)}
+                  <Link
+                    href={`/register?domain=${encodeURIComponent(`${course.title} Course`)}`}
                     className="specular-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-accent-blue px-5 text-sm font-medium text-white hover:bg-accent-blue-hover"
                   >
                     Enroll Now
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  </Link>
                 </div>
               </div>
             </article>

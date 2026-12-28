@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import {
+  evaluateAdminSelfProtection,
   hashPassword,
   requireSuperAdmin,
 } from "@/lib/registration/security";
 import {
+  appendCompanyAuditLog,
   removeAdminAccountInSheet,
   updateAdminAccountInSheet,
   type AdminRole,
@@ -110,6 +112,29 @@ export async function PATCH(
     );
   }
 
+  const selfCheck = evaluateAdminSelfProtection({
+    actorAdminId: auth.session.adminId,
+    targetAdminId: adminId,
+    action: "update",
+    nextRole: updates.role,
+    nextStatus: updates.status,
+  });
+  if (!selfCheck.allowed) {
+    await appendCompanyAuditLog({
+      adminId: auth.session.adminId,
+      adminEmail: auth.session.email,
+      action: "ADMIN_SELF_ACTION_BLOCKED",
+      targetType: "admin_account",
+      targetId: adminId,
+      outcome: "DENIED",
+      metadata: { reason: selfCheck.reason },
+    }).catch(() => {});
+    return NextResponse.json(
+      { ok: false, code: selfCheck.code, error: selfCheck.error },
+      { status: 409 }
+    );
+  }
+
   const result = await updateAdminAccountInSheet({
     adminId,
     actorEmail: auth.session.email,
@@ -121,7 +146,8 @@ export async function PATCH(
     const status =
       result.code === "NOT_FOUND"
         ? 404
-        : result.code === "LAST_SUPER_ADMIN_PROTECTED"
+        : result.code === "LAST_SUPER_ADMIN_PROTECTED" ||
+          result.code === "SELF_ACTION_PROTECTED"
         ? 409
         : result.code === "VALIDATION_ERROR"
         ? 400
@@ -157,6 +183,27 @@ export async function DELETE(
     );
   }
 
+  const selfCheck = evaluateAdminSelfProtection({
+    actorAdminId: auth.session.adminId,
+    targetAdminId: adminId,
+    action: "remove",
+  });
+  if (!selfCheck.allowed) {
+    await appendCompanyAuditLog({
+      adminId: auth.session.adminId,
+      adminEmail: auth.session.email,
+      action: "ADMIN_SELF_ACTION_BLOCKED",
+      targetType: "admin_account",
+      targetId: adminId,
+      outcome: "DENIED",
+      metadata: { reason: selfCheck.reason },
+    }).catch(() => {});
+    return NextResponse.json(
+      { ok: false, code: selfCheck.code, error: selfCheck.error },
+      { status: 409 }
+    );
+  }
+
   const result = await removeAdminAccountInSheet(
     adminId,
     auth.session.email,
@@ -166,7 +213,8 @@ export async function DELETE(
     const status =
       result.code === "NOT_FOUND"
         ? 404
-        : result.code === "LAST_SUPER_ADMIN_PROTECTED"
+        : result.code === "LAST_SUPER_ADMIN_PROTECTED" ||
+          result.code === "SELF_ACTION_PROTECTED"
         ? 409
         : 503;
     return NextResponse.json(

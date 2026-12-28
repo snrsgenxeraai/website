@@ -1801,6 +1801,32 @@ function handleAdminAccountUpdate(body) {
 
     const effectiveRole = nextRole !== undefined ? nextRole : currentRole;
     const effectiveStatus = nextStatus !== undefined ? nextStatus : currentStatus;
+    const targetEmail = String(currentRow[1] || "").trim().toLowerCase();
+
+    // Prevent self-demotion or self-deactivation
+    if (
+      adminId === actorAdminId &&
+      ((nextRole !== undefined && nextRole !== "super_admin") ||
+        nextStatus === "deactivated")
+    ) {
+      const reason =
+        nextStatus === "deactivated" ? "self_deactivation" : "self_demotion";
+      recordCompanyAudit({
+        timestamp: new Date().toISOString(),
+        adminId: actorAdminId,
+        adminEmail: actorEmail,
+        action: "ADMIN_SELF_ACTION_BLOCKED",
+        targetType: "admin_account",
+        targetId: adminId,
+        outcome: "DENIED",
+        metadata: { targetEmail: targetEmail, reason: reason },
+      });
+      return jsonResponse({
+        ok: false,
+        code: "SELF_ACTION_PROTECTED",
+        error: "Super Admins cannot deactivate or demote their own account.",
+      });
+    }
 
     // Protect last active Super Admin from demotion or deactivation
     if (
@@ -1852,7 +1878,6 @@ function handleAdminAccountUpdate(body) {
     sheet.getRange(targetRowIndex, 10).setValue(nowIso);
     sheet.getRange(targetRowIndex, 11).setValue(sanitizeCell(actorEmail));
 
-    const targetEmail = String(currentRow[1] || "").trim().toLowerCase();
     let companyAuditWarning = undefined;
     for (let e = 0; e < events.length; e++) {
       appendAuditLog({
@@ -1946,6 +1971,26 @@ function handleAdminAccountRemove(body) {
     const currentRole = String(currentRow[3] || "admin").trim();
     const currentStatus = String(currentRow[4] || "active").trim();
     const currentTokenVersion = Math.max(1, parseInt(currentRow[6], 10) || 1);
+    const targetEmail = String(currentRow[1] || "").trim().toLowerCase();
+
+    // Prevent self-removal
+    if (adminId === actorAdminId) {
+      recordCompanyAudit({
+        timestamp: new Date().toISOString(),
+        adminId: actorAdminId,
+        adminEmail: actorEmail,
+        action: "ADMIN_SELF_ACTION_BLOCKED",
+        targetType: "admin_account",
+        targetId: adminId,
+        outcome: "DENIED",
+        metadata: { targetEmail: targetEmail, reason: "self_removal" },
+      });
+      return jsonResponse({
+        ok: false,
+        code: "SELF_ACTION_PROTECTED",
+        error: "Administrators cannot remove their own account.",
+      });
+    }
 
     if (currentRole === "super_admin" && currentStatus === "active") {
       if (countActiveSuperAdmins(rows, adminId) === 0) {
@@ -1964,7 +2009,6 @@ function handleAdminAccountRemove(body) {
     sheet.getRange(targetRowIndex, 10).setValue(nowIso);
     sheet.getRange(targetRowIndex, 11).setValue(sanitizeCell(actorEmail));
 
-    const targetEmail = String(currentRow[1] || "").trim().toLowerCase();
     appendAuditLog({
       timestamp: nowIso,
       registrationId: adminId,
@@ -1992,6 +2036,120 @@ function handleAdminAccountRemove(body) {
       ok: true,
       adminId: adminId,
       auditWarning: companyAuditRes.ok ? undefined : companyAuditRes.error,
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleAdminDeleteRegistrations(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const rawIds = Array.isArray(body.registrationIds)
+      ? body.registrationIds
+      : [];
+    const targetIds = {};
+    let targetCount = 0;
+    for (let i = 0; i < rawIds.length; i++) {
+      const id = String(rawIds[i] || "").trim();
+      if (id && !targetIds[id]) {
+        targetIds[id] = true;
+        targetCount++;
+      }
+    }
+    const actorEmail = String(body.actorEmail || "").trim().toLowerCase();
+    const actorAdminId = String(body.actorAdminId || "").trim();
+
+    if (targetCount === 0 || targetCount > 100 || !actorEmail || !actorAdminId) {
+      return jsonResponse({
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error:
+          "registrationIds (1-100), actorEmail, and actorAdminId are required.",
+      });
+    }
+
+    // 1. Delete matching Approved_Registrations rows first so a verification-sheet
+    //    failure aborts cleanly before mutating Registrations or IdempotencyLog.
+    let deletedApproved = 0;
+    try {
+      const approvedSheet = getApprovedSheet(false);
+      if (approvedSheet) {
+        const appLast = approvedSheet.getLastRow();
+        if (appLast > 1) {
+          const appRows = approvedSheet.getRange(2, 1, appLast - 1, 2).getValues();
+          for (let i = appRows.length - 1; i >= 0; i--) {
+            const regId = String(appRows[i][1] || "").trim();
+            if (targetIds[regId]) {
+              approvedSheet.deleteRow(i + 2);
+              deletedApproved++;
+            }
+          }
+        }
+      }
+    } catch (appErr) {
+      return jsonResponse({
+        ok: false,
+        code: "DELETE_APPROVED_FAILED",
+        error:
+          "Aborted before deleting Registrations because Approved_Registrations could not be updated.",
+      });
+    }
+
+    // 2. Delete matching IdempotencyLog rows (Registration ID is column 2)
+    let deletedIdempotency = 0;
+    const idemSheet = getIdempotencySheet();
+    const idemLast = idemSheet.getLastRow();
+    if (idemLast > 1) {
+      const idemRows = idemSheet.getRange(2, 1, idemLast - 1, 2).getValues();
+      for (let i = idemRows.length - 1; i >= 0; i--) {
+        const regId = String(idemRows[i][1] || "").trim();
+        if (targetIds[regId]) {
+          idemSheet.deleteRow(i + 2);
+          deletedIdempotency++;
+        }
+      }
+    }
+
+    // 3. Delete matching Registrations rows (Registration ID is column 1)
+    let deletedRegistrations = 0;
+    const regSheet = getRegistrationsSheet();
+    const regLast = regSheet.getLastRow();
+    if (regLast > 1) {
+      const regRows = regSheet.getRange(2, 1, regLast - 1, 1).getValues();
+      for (let i = regRows.length - 1; i >= 0; i--) {
+        const regId = String(regRows[i][0] || "").trim();
+        if (targetIds[regId]) {
+          regSheet.deleteRow(i + 2);
+          deletedRegistrations++;
+        }
+      }
+    }
+
+    const remainingRegistrations = Math.max(0, regSheet.getLastRow() - 1);
+    const auditRes = recordCompanyAudit({
+      timestamp: new Date().toISOString(),
+      adminId: actorAdminId,
+      adminEmail: actorEmail,
+      action: "REG_BULK_DELETED",
+      targetType: "registration",
+      targetId: "bulk:" + deletedRegistrations,
+      outcome: "SUCCESS",
+      metadata: {
+        count: deletedRegistrations,
+        deletedApproved: deletedApproved,
+        deletedIdempotency: deletedIdempotency,
+      },
+    });
+
+    return jsonResponse({
+      ok: true,
+      deletedRegistrations: deletedRegistrations,
+      deletedApproved: deletedApproved,
+      deletedIdempotency: deletedIdempotency,
+      remainingRegistrations: remainingRegistrations,
+      auditWarning: auditRes.ok ? undefined : auditRes.error,
     });
   } finally {
     lock.releaseLock();
@@ -2036,6 +2194,8 @@ function doPost(e) {
         return handleAdminUpdate(body);
       case "admin_resync":
         return handleAdminResync(body);
+      case "admin_delete_registrations":
+        return handleAdminDeleteRegistrations(body);
       case "admin_auth_lookup":
         return handleAdminAuthLookup(body);
       case "admin_session_check":

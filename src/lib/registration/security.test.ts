@@ -6,6 +6,7 @@ import test from "node:test";
 const require = createRequire(import.meta.url);
 const {
   createSessionToken,
+  evaluateAdminSelfProtection,
   hashPassword,
   verifyPasswordAgainstHash,
   verifySessionToken,
@@ -95,4 +96,48 @@ test("verifySessionToken rejects tampered and expired tokens", () => {
     .update(expiredPayload)
     .digest("base64url");
   assert.equal(verifySessionToken(`${expiredPayload}.${expiredSig}`).valid, false);
+});
+
+test("evaluateAdminSelfProtection rejects self-removal, self-deactivation, and self-demotion", () => {
+  const selfRem = evaluateAdminSelfProtection({
+    actorAdminId: "ADM-001",
+    targetAdminId: "ADM-001",
+    action: "remove",
+  });
+  assert.equal(selfRem.allowed, false);
+  if (!selfRem.allowed) {
+    assert.equal(selfRem.code, "SELF_ACTION_PROTECTED");
+    assert.equal(selfRem.reason, "self_removal");
+  }
+
+  const selfDeact = evaluateAdminSelfProtection({
+    actorAdminId: "ADM-001",
+    targetAdminId: "ADM-001",
+    action: "update",
+    nextStatus: "deactivated",
+  });
+  assert.equal(selfDeact.allowed, false);
+  if (!selfDeact.allowed) {
+    assert.equal(selfDeact.code, "SELF_ACTION_PROTECTED");
+    assert.equal(selfDeact.reason, "self_deactivation");
+  }
+
+  const selfDemote = evaluateAdminSelfProtection({
+    actorAdminId: "ADM-001",
+    targetAdminId: "ADM-001",
+    action: "update",
+    nextRole: "admin",
+  });
+  assert.equal(selfDemote.allowed, false);
+  if (!selfDemote.allowed) {
+    assert.equal(selfDemote.code, "SELF_ACTION_PROTECTED");
+    assert.equal(selfDemote.reason, "self_demotion");
+  }
+
+  const otherRemove = evaluateAdminSelfProtection({
+    actorAdminId: "ADM-001",
+    targetAdminId: "ADM-002",
+    action: "remove",
+  });
+  assert.equal(otherRemove.allowed, true);
 });

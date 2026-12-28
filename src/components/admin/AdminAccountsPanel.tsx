@@ -412,7 +412,12 @@ export function AdminAccountsPanel({
                         <td className="px-4 py-3">
                           <select
                             aria-label={`Role for ${acc.email}`}
-                            disabled={busy}
+                            disabled={busy || isSelf}
+                            title={
+                              isSelf
+                                ? "You cannot demote your own Super Admin account."
+                                : undefined
+                            }
                             value={acc.role}
                             onChange={(e) =>
                               void handleUpdateAccount(
@@ -467,7 +472,12 @@ export function AdminAccountsPanel({
                             </button>
                             <button
                               type="button"
-                              disabled={busy}
+                              disabled={busy || (isSelf && acc.status === "active")}
+                              title={
+                                isSelf && acc.status === "active"
+                                  ? "You cannot deactivate your own account."
+                                  : undefined
+                              }
                               onClick={() =>
                                 void handleUpdateAccount(
                                   acc.adminId,
@@ -502,7 +512,12 @@ export function AdminAccountsPanel({
                             </button>
                             <button
                               type="button"
-                              disabled={busy}
+                              disabled={busy || isSelf}
+                              title={
+                                isSelf
+                                  ? "You cannot remove your own account."
+                                  : undefined
+                              }
                               onClick={() => void handleRemove(acc)}
                               aria-label={`Remove ${acc.email}`}
                               className="inline-flex h-8 items-center gap-1 rounded-md bg-[var(--status-error-bg)] px-2.5 text-xs font-medium text-[var(--status-error)] hover:opacity-90 disabled:opacity-50"

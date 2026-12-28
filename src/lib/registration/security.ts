@@ -5,6 +5,7 @@ import {
 } from "./sheets-client";
 import {
   createSessionToken,
+  evaluateAdminSelfProtection,
   hashPassword,
   isSessionSecretConfigured,
   safeEqual,
@@ -16,6 +17,7 @@ import {
 
 export {
   createSessionToken,
+  evaluateAdminSelfProtection,
   hashPassword,
   isSessionSecretConfigured,
   safeEqual,

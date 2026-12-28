@@ -123,3 +123,47 @@ export function verifySessionToken(
     return { valid: false };
   }
 }
+
+export function evaluateAdminSelfProtection(params: {
+  actorAdminId: string;
+  targetAdminId: string;
+  action: "update" | "remove";
+  nextRole?: AdminRole;
+  nextStatus?: "active" | "deactivated";
+}):
+  | { allowed: true }
+  | {
+      allowed: false;
+      code: "SELF_ACTION_PROTECTED";
+      reason: "self_removal" | "self_deactivation" | "self_demotion";
+      error: string;
+    } {
+  if (params.actorAdminId !== params.targetAdminId) {
+    return { allowed: true };
+  }
+  if (params.action === "remove") {
+    return {
+      allowed: false,
+      code: "SELF_ACTION_PROTECTED",
+      reason: "self_removal",
+      error: "Administrators cannot remove their own account.",
+    };
+  }
+  if (params.nextStatus === "deactivated") {
+    return {
+      allowed: false,
+      code: "SELF_ACTION_PROTECTED",
+      reason: "self_deactivation",
+      error: "Super Admins cannot deactivate their own active account.",
+    };
+  }
+  if (params.nextRole !== undefined && params.nextRole !== "super_admin") {
+    return {
+      allowed: false,
+      code: "SELF_ACTION_PROTECTED",
+      reason: "self_demotion",
+      error: "Super Admins cannot demote their own account.",
+    };
+  }
+  return { allowed: true };
+}

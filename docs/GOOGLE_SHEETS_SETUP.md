@@ -41,6 +41,10 @@
 5. In Apps Script, open **Project Settings → Script Properties → Add script property**:
    - **Property:** `API_SECRET` → **Value:** *(paste the generated secret)*
    - **Property:** `SHEET_NAME` → **Value:** `Registrations` *(optional; default is `Registrations`)*
+   - **Property:** `VERIFY_SHEET_NAME` → **Value:** `Sheet1` *(manual verification sheet)*
+   - **Property:** `ROLL_COLUMN` → **Value:** `Roll Number` *(header or column letter in `VERIFY_SHEET_NAME`)*
+   - **Property:** `APPROVED_SHEET_NAME` → **Value:** `Approved_Registrations` *(synced admin-approved rolls)*
+   - **Property:** `SPREADSHEET_ID` → **Value:** *(target spreadsheet ID)*
 
 ---
 
@@ -89,8 +93,12 @@ All privileged operations run server-side inside Next.js Route Handlers.
 | `/api/admin/logout` | `POST` | Session | Clears admin session cookie |
 | `/api/admin/session` | `GET` | Session | Reports auth state (no secrets) |
 | `/api/admin/registrations` | `GET` | **Admin required (`401`)** | Flushes queued retries, fetches all rows + total/college/domain summary counts |
-| `/api/admin/registrations/[id]` | `PATCH` | **Admin required (`401`)** | Updates `paymentStatus` and/or `registrationStatus` directly in Google Sheets |
-| `/api/admin/export?format=csv\|xlsx` | `GET` | **Admin required (`401`)** | Streams formula-injection-protected UTF-8 CSV or valid OpenXML `.xlsx` workbook |
+| `/api/admin/registrations/[id]` | `PATCH` | **Admin required (`401`)** | Updates `paymentStatus` and/or `registrationStatus` directly in Google Sheets and syncs/revokes `Approved_Registrations` |
+| `/api/admin/registrations/[id]/sync` | `POST` | **Admin required (`401`)** | Manually resynchronizes an Approved registration to `Approved_Registrations` |
+| `/api/admin/accounts` | `GET`, `POST` | **Super Admin (`403` for Standard Admin)** | Lists or creates persistent administrator accounts in `AdminAccounts` |
+| `/api/admin/accounts/[id]` | `PATCH`, `DELETE` | **Super Admin (`403` for Standard Admin)** | Updates role/status/password or removes another admin account (blocks self-actions with `409 SELF_ACTION_PROTECTED`) |
+| `/api/admin/audit` | `GET` | **Admin required (`401`)** | Reads `CompanyAuditLog` (company-wide for Super Admin; own `actorAccountId` only for Standard Admin) |
+| `/api/admin/export?format=csv\|xlsx` | `GET` | **Admin required (`401`)** | Streams formula-injection-protected UTF-8 CSV or valid OpenXML `.xlsx` workbook (fail-closed audit) |
 
 ---
 

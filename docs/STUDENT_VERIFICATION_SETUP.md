@@ -70,7 +70,13 @@ Add these **server-only** variables in `.env.local` (for local testing) and in *
 
 ## Method 2 (Alternative): Existing Google Apps Script Web App
 
-If you do not set the Service Account variables above, `/api/verify-student` automatically falls back to your existing Google Apps Script Web App (`GOOGLE_APPS_SCRIPT_URL` + `GOOGLE_APPS_SCRIPT_SECRET`) using the newly added `verify_roll` action in [Code.gs](../google-apps-script/Code.gs).
+If you do not set the Service Account variables above, `/api/verify-student` automatically falls back to your existing Google Apps Script Web App (`GOOGLE_APPS_SCRIPT_URL` + `GOOGLE_APPS_SCRIPT_SECRET`) using the `verify_roll` action in [Code.gs](../google-apps-script/Code.gs).
+
+`verify_roll` checks the union of:
+- Manual verification records in `VERIFY_SHEET_NAME` (`ROLL_COLUMN`), and
+- Admin-approved student rolls synchronized to `APPROVED_SHEET_NAME` (`Approved_Registrations`).
+
+Approving a registration in `/admin` adds the student's normalized roll number to `Approved_Registrations`; changing the registration away from `Approved` revokes it from `Approved_Registrations` while preserving manual `Sheet1` records.
 
 If you already deployed an older version of `Code.gs`, update it in Apps Script and create a new deployment version so `action: "verify_roll"` is active.
 
